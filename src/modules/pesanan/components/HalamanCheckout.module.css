@@ -1,0 +1,156 @@
+/* [AI] prompt: "Buat CSS Module HalamanCheckout.module.css untuk halaman keranjang dan checkout pesanan online." */
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.itemRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.itemInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.namaBuah {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary, #1b221b);
+}
+
+.hargaSatuan {
+  font-size: 12px;
+  color: var(--color-text-secondary, #737b73);
+}
+
+.kontrol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--color-surface-muted, #f3f5f3);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.btnStep {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nilaiBerat {
+  min-width: 44px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.btnHapus {
+  border: none;
+  background: transparent;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px;
+  min-height: 36px;
+}
+
+.opsiGroup {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.opsiBtn {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-border, #e2e6e2);
+  background: #ffffff;
+  color: var(--color-text-primary, #1b221b);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 10px;
+}
+
+.opsiAktif {
+  border-color: var(--color-brand, #2e6b3e);
+  background: #edf7f0;
+  color: var(--color-brand, #2e6b3e);
+}
+
+.labelForm {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--color-text-primary, #1b221b);
+}
+
+.textarea {
+  width: 100%;
+  min-height: 78px;
+  border: 1px solid var(--color-border, #e2e6e2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.barisRingkasan {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-text-secondary, #737b73);
+  margin-bottom: 6px;
+}
+
+.garis {
+  border: none;
+  border-top: 1px solid var(--color-border, #e2e6e2);
+  margin: 8px 0;
+}
+
+.barisTotal {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary, #1b221b);
+}
+
+.errorBox {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.kosongBox {
+  text-align: center;
+  padding: 24px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
