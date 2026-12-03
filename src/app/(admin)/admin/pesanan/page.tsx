@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   description: 'Daftar dan pembaruan status pesanan online untuk Super Admin',
 };
 
+export const instant = false;
+
 // [AI] prompt: "Render halaman kelola pesanan online untuk Super Admin."
 export default async function HalamanPesananAdmin() {
   const sesi = await getSesi();

@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   description: 'Katalog belanja buah segar MyKiosBuah untuk pembeli',
 };
 
+export const instant = false;
+
 // [AI] prompt: "Render halaman katalog buah Pembeli dengan data buah aktif dari server."
 export default async function HalamanKatalogPembeli() {
   const sesi = await getSesi();

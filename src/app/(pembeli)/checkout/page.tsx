@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   description: 'Review keranjang dan buat pesanan buah online MyKiosBuah',
 };
 
+export const instant = false;
+
 // [AI] prompt: "Render halaman checkout Pembeli dengan KerangkaHalaman dan komponen HalamanCheckout."
 export default async function HalamanCheckoutPembeli() {
   const sesi = await getSesi();

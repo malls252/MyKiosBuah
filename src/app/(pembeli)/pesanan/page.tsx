@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   description: 'Pantau status dan detail pesanan buah online MyKiosBuah',
 };
 
+export const instant = false;
+
 // [AI] prompt: "Render halaman daftar pesanan Pembeli dengan KerangkaHalaman dan komponen DaftarPesananPembeli."
 export default async function HalamanPesananPembeli() {
   const sesi = await getSesi();
