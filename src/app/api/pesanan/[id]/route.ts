@@ -9,8 +9,6 @@ import {
   ubahStatusPesanan,
 } from '@/modules/pesanan/service';
 
-export const runtime = 'nodejs';
-
 // [AI] prompt: "Fungsi pembantu parseIdPesanan memvalidasi parameter id sebagai bilangan bulat positif."
 function parseIdPesanan(idParam: string): number {
   const id = Number(idParam);

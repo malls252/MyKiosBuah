@@ -6,8 +6,6 @@ import { skemaBuatPesanan } from '@/modules/pesanan/schema';
 import { buatPesanan, daftarPesanan } from '@/modules/pesanan/service';
 import type { StatusPesanan } from '@/modules/pesanan/types';
 
-export const runtime = 'nodejs';
-
 const STATUS_VALID: StatusPesanan[] = ['Sedang Disiapkan', 'Sedang Diantar', 'Selesai'];
 
 // [AI] prompt: "Handler GET /api/pesanan mendukung filter query status, cari, dan halaman."
