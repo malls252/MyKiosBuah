@@ -1,0 +1,76 @@
+/* [AI] prompt: "Buat CSS Module DaftarPesananPembeli.module.css untuk halaman daftar dan pelacakan pesanan pembeli." */
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.headerKartu {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.kodePesanan {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary, #1b221b);
+}
+
+.tanggal {
+  font-size: 12px;
+  color: var(--color-text-secondary, #737b73);
+}
+
+.ringkasanItem {
+  font-size: 13px;
+  color: var(--color-text-secondary, #737b73);
+  margin: 6px 0 10px 0;
+}
+
+.footerKartu {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border, #e2e6e2);
+}
+
+.totalTeks {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-brand, #2e6b3e);
+}
+
+.aksiGroup {
+  display: flex;
+  gap: 8px;
+}
+
+.detailBaris {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0f2f0;
+}
+
+.errorBox {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.kosong {
+  text-align: center;
+  padding: 24px 12px;
+  font-size: 14px;
+  color: var(--color-text-secondary, #737b73);
+}

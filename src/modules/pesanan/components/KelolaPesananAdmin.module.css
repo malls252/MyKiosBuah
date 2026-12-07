@@ -1,0 +1,88 @@
+/* [AI] prompt: "Buat CSS Module KelolaPesananAdmin.module.css untuk halaman pengelolaan pesanan online oleh Super Admin." */
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e6e2);
+  border-radius: 12px;
+  padding: 0 12px;
+  min-height: 44px;
+}
+
+.searchInput {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  outline: none;
+  padding: 10px 0;
+}
+
+.headerKartu {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.namaPembeli {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-primary, #1b221b);
+}
+
+.metaTeks {
+  font-size: 12px;
+  color: var(--color-text-secondary, #737b73);
+}
+
+.ringkasan {
+  font-size: 13px;
+  color: var(--color-text-secondary, #737b73);
+  margin: 8px 0;
+}
+
+.footerKartu {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border, #e2e6e2);
+}
+
+.totalTeks {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-brand, #2e6b3e);
+}
+
+.aksiGroup {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.errorBox {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.kosong {
+  text-align: center;
+  padding: 24px 12px;
+  font-size: 14px;
+  color: var(--color-text-secondary, #737b73);
+}

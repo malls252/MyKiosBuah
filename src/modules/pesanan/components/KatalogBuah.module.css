@@ -1,0 +1,175 @@
+/* [AI] prompt: "Buat CSS Module KatalogBuah.module.css untuk tampilan katalog buah pembeli mobile-first dengan kartu produk, filter, dan bilah ringkasan keranjang." */
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 72px;
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e6e2);
+  border-radius: var(--radius-md, 12px);
+  padding: 0 12px;
+  min-height: 44px;
+}
+
+.searchInput {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  color: var(--color-text-primary, #1b221b);
+  outline: none;
+  padding: 10px 0;
+}
+
+.gridBuah {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.buahRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.buahInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ikonBuah {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--color-surface-muted, #f3f5f3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-brand, #2e6b3e);
+}
+
+.detailTeks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.namaBuah {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-primary, #1b221b);
+  margin: 0;
+}
+
+.hargaBuah {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-brand, #2e6b3e);
+}
+
+.kontrolTambah {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--color-surface-muted, #f3f5f3);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.btnStep {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--color-text-primary, #1b221b);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nilaiBerat {
+  min-width: 48px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.barKeranjang {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 74px;
+  width: calc(100% - 32px);
+  max-width: 448px;
+  background: var(--color-brand, #2e6b3e);
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  z-index: 30;
+}
+
+.barInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.barJudul {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.barSub {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.btnCheckout {
+  background: #ffffff;
+  color: var(--color-brand, #2e6b3e);
+  border: none;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 40px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pesanKosong {
+  text-align: center;
+  padding: 24px 12px;
+  font-size: 14px;
+  color: var(--color-text-secondary, #737b73);
+}
