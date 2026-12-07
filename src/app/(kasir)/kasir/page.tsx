@@ -146,8 +146,27 @@ export default function HalamanKasir() {
   const [pesan, setPesan] = useState<string | null>(null);
   const [strukTerakhir, setStrukTerakhir] = useState<Struk | null>(null);
   const [showStruk, setShowStruk] = useState(false);
+  const [daftarBuahAktif, setDaftarBuahAktif] = useState<BuahAktif[]>(DAFTAR_BUAH_AKTIF);
 
   const refKeranjang = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    document.title = "Kasir POS — MyKiosBuah";
+    let aktif = true;
+    fetch("/api/buah?aktif=true")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (aktif && Array.isArray(json?.data) && json.data.length > 0) {
+          setDaftarBuahAktif(json.data);
+        }
+      })
+      .catch(() => {
+        // Pertahankan fallback daftar buah awal jika gagal memuat
+      });
+    return () => {
+      aktif = false;
+    };
+  }, []);
 
   // ─── Kalkulasi ringkasan (tampilan saja; angka resmi dihitung server) ───────
   const ringkasan = useMemo(() => {
@@ -171,8 +190,8 @@ export default function HalamanKasir() {
   const hasilCari = useMemo(() => {
     const kata = kataCari.trim().toLowerCase();
     if (!kata) return [];
-    return DAFTAR_BUAH_AKTIF.filter((b) => b.namaBuah.toLowerCase().includes(kata));
-  }, [kataCari]);
+    return daftarBuahAktif.filter((b) => b.namaBuah.toLowerCase().includes(kata));
+  }, [kataCari, daftarBuahAktif]);
 
   const nominalCepat = useMemo(() => {
     if (totalBayar <= 0) return [];

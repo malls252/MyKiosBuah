@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import styles from "./BottomSheet.module.css";
 
 export interface BottomSheetProps {
@@ -37,9 +38,9 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       className={styles.overlay}
       onClick={(e) => {
@@ -77,7 +78,8 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         </div>
         <div className={styles.body}>{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

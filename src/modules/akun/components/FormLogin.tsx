@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { KartuPanel } from '@/components/ui/CardPanel';
 import { Tombol } from '@/components/ui/Button';
@@ -10,7 +10,6 @@ import styles from './FormLogin.module.css';
 
 // [AI] prompt: FormLogin interaktif untuk otentikasi pengguna dan penanganan status error/loading
 export const FormLogin: React.FC = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const pesanSuksesRegistrasi = searchParams.get('sukses') === '1';
 
@@ -47,12 +46,13 @@ export const FormLogin: React.FC = () => {
       }
 
       const peran = hasil.data?.peran;
+      setSedangMemuat(false);
       if (peran === 'Super Admin') {
-        router.push('/admin');
+        window.location.assign('/admin');
       } else if (peran === 'Kasir') {
-        router.push('/kasir');
+        window.location.assign('/kasir');
       } else {
-        router.push('/katalog');
+        window.location.assign('/katalog');
       }
     } catch {
       setPesanError('Gagal terhubung ke server. Silakan coba beberapa saat lagi.');
@@ -95,7 +95,7 @@ export const FormLogin: React.FC = () => {
               id="login-password"
               type={lihatPassword ? 'text' : 'password'}
               className={`${styles.input} ${styles.inputPassword}`}
-              placeholder="Masukkan password Anda"
+              placeholder="Masukkan kata sandi"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={sedangMemuat}

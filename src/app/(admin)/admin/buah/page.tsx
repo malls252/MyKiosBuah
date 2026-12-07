@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { KerangkaHalaman } from '@/components/layout/PageLayout';
 import { JudulSeksi } from '@/components/ui/SectionHeader';
 import { TabFilter } from '@/components/ui/TabFilter';
@@ -16,6 +16,7 @@ import styles from './buah.module.css';
 
 // [AI] prompt: Komponen halaman kelola data master buah dengan perakitan tata letak wireframe admin
 export default function HalamanAdminBuah() {
+  const router = useRouter();
   const [daftarBuah, setDaftarBuah] = useState<Buah[]>([]);
   const [daftarKategori, setDaftarKategori] = useState<Kategori[]>([]);
   const [daftarSatuan, setDaftarSatuan] = useState<Satuan[]>([]);
@@ -177,9 +178,11 @@ export default function HalamanAdminBuah() {
           </div>
 
           <div className={styles.tautanKategoriSatuan}>
-            <Link href="/admin/kategori-satuan">
-              <Tombol variant="sekunder" title="Kelola Kategori & Satuan" />
-            </Link>
+            <Tombol
+              variant="sekunder"
+              title="Kelola Kategori & Satuan"
+              onClick={() => router.push('/admin/kategori-satuan')}
+            />
           </div>
         </div>
 

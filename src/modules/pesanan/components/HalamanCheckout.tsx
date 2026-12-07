@@ -3,7 +3,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { formatRupiah } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { KartuPanel } from '@/components/ui/CardPanel';
@@ -122,9 +121,11 @@ export function HalamanCheckout() {
         <KartuPanel variant="abu" padding="lg">
           <div className={styles.kosongBox}>
             <span>Keranjang belanja Anda masih kosong.</span>
-            <Link href="/katalog">
-              <Button title="Pilih Buah di Katalog" variant="utama" />
-            </Link>
+            <Button
+              title="Pilih Buah di Katalog"
+              variant="utama"
+              onClick={() => router.push('/katalog')}
+            />
           </div>
         </KartuPanel>
       </div>

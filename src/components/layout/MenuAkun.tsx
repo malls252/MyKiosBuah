@@ -2,7 +2,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Pill } from "@/components/ui/Pill";
@@ -22,7 +21,6 @@ export const MenuAkun: React.FC<MenuAkunProps> = ({
   nama = "Pengguna Kios",
   peran = "Pembeli",
 }) => {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [errorPesan, setErrorPesan] = useState<string | null>(null);
 
@@ -48,8 +46,7 @@ export const MenuAkun: React.FC<MenuAkunProps> = ({
       }
 
       onClose();
-      router.push("/login");
-      router.refresh();
+      window.location.assign("/login");
     } catch (err) {
       setErrorPesan((err as Error).message || "Terjadi kesalahan saat logout.");
     } finally {
