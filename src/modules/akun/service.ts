@@ -8,6 +8,7 @@ import {
   buatPengguna,
   daftarAkunKasir as repoDaftarAkunKasir,
   ubahPenggunaKasir as repoUbahPenggunaKasir,
+  ubahProfilPengguna as repoUbahProfilPengguna,
   setAktifPengguna,
 } from './repository';
 import type { Pengguna } from './types';
@@ -15,6 +16,7 @@ import type {
   RegistrasiInput,
   BuatAkunKasirInput,
   UbahAkunKasirInput,
+  UbahProfilInput,
 } from './schema';
 
 // Hash bcrypt acak yang valid untuk mencegah timing attack saat email tidak ditemukan
@@ -135,4 +137,25 @@ export async function ubahStatusAkun(
 // [AI] prompt: Fungsi daftarAkunKasir() mengambil daftar seluruh akun kasir untuk antarmuka admin
 export async function daftarAkunKasir(): Promise<Pengguna[]> {
   return repoDaftarAkunKasir();
+}
+
+// [AI] prompt: Fungsi ambilProfilPengguna(idPengguna) mengambil data profil pengguna yang sedang login tanpa passwordHash
+export async function ambilProfilPengguna(idPengguna: number): Promise<Pengguna> {
+  const pengguna = await cariPenggunaById(idPengguna);
+  if (!pengguna) {
+    throw new ErrorTidakDitemukan('Profil pengguna tidak ditemukan');
+  }
+  return pengguna;
+}
+
+// [AI] prompt: Fungsi ubahProfilPengguna(idPengguna, input) memperbarui nama, nomor telepon, dan alamat pengguna yang sedang login
+export async function ubahProfilPengguna(
+  idPengguna: number,
+  input: UbahProfilInput
+): Promise<Pengguna> {
+  return repoUbahProfilPengguna(idPengguna, {
+    nama: input.nama,
+    noTelepon: input.noTelepon,
+    alamat: input.alamat,
+  });
 }

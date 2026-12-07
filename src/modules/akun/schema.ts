@@ -81,6 +81,13 @@ export const skemaUbahAkunKasir = z.object({
   password: skemaPasswordRegistrasi.optional(),
 });
 
+// [AI] prompt: Skema validasi perubahan profil pengguna (nama wajib, noTelepon dan alamat opsional)
+export const skemaUbahProfil = z.object({
+  nama: skemaNama,
+  noTelepon: skemaNoTelepon,
+  alamat: skemaAlamat,
+});
+
 // [AI] prompt: Skema validasi perubahan status aktif akun pengguna
 export const skemaSetAktif = z.object({
   aktif: z.boolean({ message: 'Status aktif wajib diisi' }),
@@ -91,4 +98,5 @@ export type LoginInput = z.infer<typeof skemaLogin>;
 export type RegistrasiInput = z.infer<typeof skemaRegistrasi>;
 export type BuatAkunKasirInput = z.infer<typeof skemaBuatAkunKasir>;
 export type UbahAkunKasirInput = z.infer<typeof skemaUbahAkunKasir>;
+export type UbahProfilInput = z.infer<typeof skemaUbahProfil>;
 export type SetAktifInput = z.infer<typeof skemaSetAktif>;

@@ -21,12 +21,12 @@ import type { MetodeBayar, MetodePengiriman } from '@/modules/pesanan/types';
 import styles from './HalamanCheckout.module.css';
 
 // [AI] prompt: "Komponen HalamanCheckout membaca keranjang localStorage, menghitung estimasi, dan mengirim pesanan baru ke server."
-export function HalamanCheckout() {
+export function HalamanCheckout({ alamatAwal = '' }: { alamatAwal?: string }) {
   const router = useRouter();
   const [keranjang, setKeranjang] = useState<ItemKeranjang[]>([]);
   const [siap, setSiap] = useState(false);
   const [metodePengiriman, setMetodePengiriman] = useState<MetodePengiriman>('Diantar');
-  const [alamatKirim, setAlamatKirim] = useState('');
+  const [alamatKirim, setAlamatKirim] = useState(alamatAwal);
   const [metodeBayar, setMetodeBayar] = useState<MetodeBayar>('Tunai');
   const [mengirim, setMengirim] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
