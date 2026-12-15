@@ -106,7 +106,7 @@ export const FormLogin: React.FC = () => {
               type="button"
               className={styles.tombolLihat}
               onClick={() => setLihatPassword((prev) => !prev)}
-              aria-label={lihatPassword ? 'Sembunyikan password' : 'Lihat password'}
+              aria-label={lihatPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
               tabIndex={-1}
             >
               {lihatPassword ? (

@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Pill } from "@/components/ui/Pill";
@@ -21,6 +22,7 @@ export const MenuAkun: React.FC<MenuAkunProps> = ({
   nama = "Pengguna Kios",
   peran = "Pembeli",
 }) => {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [errorPesan, setErrorPesan] = useState<string | null>(null);
 
@@ -68,6 +70,34 @@ export const MenuAkun: React.FC<MenuAkunProps> = ({
         </div>
 
         {errorPesan && <div className={styles.pesanError}>{errorPesan}</div>}
+
+        {peran.toLowerCase() === "pembeli" && (
+          <Button
+            variant="sekunder"
+            title="Profil Saya"
+            subtitle="Lihat & ubah nama, nomor HP, dan alamat"
+            fullWidth
+            onClick={() => {
+              onClose();
+              router.push("/profil");
+            }}
+            icon={
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            }
+          />
+        )}
 
         <Button
           variant="bahaya"

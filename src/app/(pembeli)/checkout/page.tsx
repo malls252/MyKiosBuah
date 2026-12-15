@@ -2,6 +2,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { getSesi } from '@/lib/auth';
+import { ambilProfilPengguna } from '@/modules/akun/service';
 import { KerangkaHalaman } from '@/components/layout/PageLayout';
 import { HalamanCheckout } from '@/modules/pesanan/components/HalamanCheckout';
 
@@ -15,6 +16,7 @@ export const instant = false;
 // [AI] prompt: "Render halaman checkout Pembeli dengan KerangkaHalaman dan komponen HalamanCheckout."
 export default async function HalamanCheckoutPembeli() {
   const sesi = await getSesi();
+  const profil = sesi ? await ambilProfilPengguna(sesi.idPengguna).catch(() => null) : null;
 
   return (
     <KerangkaHalaman
@@ -24,7 +26,7 @@ export default async function HalamanCheckoutPembeli() {
       chipKiri={{ baris1: 'KIOS', baris2: 'Pasuruan' }}
       chipKanan={{ baris1: 'PESAN', baris2: 'Online' }}
     >
-      <HalamanCheckout />
+      <HalamanCheckout alamatAwal={profil?.alamat || ''} />
     </KerangkaHalaman>
   );
 }

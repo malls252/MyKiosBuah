@@ -1,0 +1,130 @@
+/* [AI] prompt: "Buat CSS Module untuk halaman Profil Pengguna Pembeli (/profil) dengan kartu ringkasan akun, form edit nama/HP/alamat, dan panel status sukses/error." */
+.wadah {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kartuRingkas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-pill, 999px);
+  background-color: var(--color-dark-green, #263b2d);
+  color: var(--color-white, #ffffff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: var(--font-weight-bold, 700);
+  flex-shrink: 0;
+}
+
+.infoRingkas {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.namaRingkas {
+  font-size: 16px;
+  font-weight: var(--font-weight-bold, 700);
+  color: var(--color-text-primary, #263b2d);
+  word-break: break-word;
+}
+
+.emailRingkas {
+  font-size: 13px;
+  color: var(--color-text-secondary, #737b73);
+  word-break: break-all;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kelompokInput {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-text-primary, #263b2d);
+}
+
+.input,
+.textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  border: 1px solid var(--color-border, #e2e6e2);
+  border-radius: var(--radius-sm, 8px);
+  background-color: var(--color-white, #ffffff);
+  color: var(--color-text-primary, #263b2d);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.input {
+  height: 44px;
+}
+
+.textarea {
+  min-height: 84px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--color-primary-green, #3f7d4a);
+}
+
+.inputReadonly {
+  background-color: var(--color-neutral-bg, #f4f6f3);
+  color: var(--color-text-secondary, #737b73);
+  cursor: not-allowed;
+}
+
+.catatanKecil {
+  font-size: 12px;
+  color: var(--color-text-secondary, #737b73);
+}
+
+.panelSukses {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm, 8px);
+  background-color: var(--color-light-green, #e8f3e8);
+  border: 1px solid var(--color-primary-green, #3f7d4a);
+  color: var(--color-primary-green-active, #2b5532);
+  font-size: 13px;
+}
+
+.panelError {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm, 8px);
+  background-color: var(--color-red-light, #fdece8);
+  border: 1px solid var(--color-red-danger, #e76f51);
+  color: var(--color-red-dark, #9f351b);
+  font-size: 13px;
+}
+
+.teksStatus {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-text-secondary, #737b73);
+}

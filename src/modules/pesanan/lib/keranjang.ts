@@ -1,4 +1,6 @@
-// [AI] prompt: "Buat src/modules/pesanan/lib/keranjang.ts untuk menyimpan dan menyinkronkan keranjang belanja Pembeli di localStorage."
+// [AI] prompt: "Buat src/modules/pesanan/lib/keranjang.ts untuk menyimpan dan menyinkronkan keranjang belanja Pembeli di localStorage, mendukung pembelian per kg maupun per biji."
+export type ModeBeli = 'kg' | 'biji';
+
 export interface ItemKeranjang {
   idBuah: number;
   namaBuah: string;
@@ -6,6 +8,9 @@ export interface ItemKeranjang {
   hargaPerKg: number;
   simbolSatuan: string;
   beratKg: number;
+  modeBeli?: ModeBeli;
+  jumlahBiji?: number;
+  beratPerBijiKg?: number;
 }
 
 const KUNCI_KERANJANG = 'mykiosbuah_keranjang_v1';

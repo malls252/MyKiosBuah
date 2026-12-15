@@ -181,3 +181,27 @@ export async function setAktifPengguna(id: number, aktif: boolean): Promise<Peng
 
   return petakanKePengguna(hasil.rows[0]);
 }
+
+// [AI] prompt: Fungsi ubahProfilPengguna(id, data) memperbarui nama, no_telepon, dan alamat pengguna yang sedang login
+export async function ubahProfilPengguna(
+  id: number,
+  data: {
+    nama: string;
+    noTelepon: string | null;
+    alamat: string | null;
+  }
+): Promise<Pengguna> {
+  const sql = `
+    UPDATE pengguna
+    SET nama = $2, no_telepon = $3, alamat = $4
+    WHERE id_pengguna = $1
+    RETURNING id_pengguna, nama, email, peran, no_telepon, alamat, aktif;
+  `;
+  const hasil = await query(sql, [id, data.nama, data.noTelepon, data.alamat]);
+
+  if (hasil.rows.length === 0) {
+    throw new ErrorTidakDitemukan('Pengguna tidak ditemukan');
+  }
+
+  return petakanKePengguna(hasil.rows[0]);
+}

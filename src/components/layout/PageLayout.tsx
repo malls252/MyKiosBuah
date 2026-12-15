@@ -1,7 +1,7 @@
 // [AI] prompt: "Buat PageLayout.tsx sebagai kerangka layout utama perakitan HeaderHalaman, isi konten halaman, NavigasiBawah, dan MenuAkun."
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { HeaderHalaman, ChipInfo } from "./HeaderHalaman";
 import { BottomNavigation } from "./BottomNavigation";
 import { MenuAkun } from "./MenuAkun";
@@ -18,17 +18,38 @@ export interface PageLayoutProps {
   className?: string;
 }
 
-// [AI] prompt: "Komponen PageLayout menyatukan header, children, bottom navigation, dan modal sheet menu akun."
+// [AI] prompt: "Komponen PageLayout menyatukan header, children, bottom navigation, dan modal sheet menu akun dengan nama pengguna aktual."
 export const PageLayout: React.FC<PageLayoutProps> = ({
   title,
   chipKiri,
   chipKanan,
   peran = "pembeli",
-  namaPengguna = "Pengguna Kios",
+  namaPengguna,
   children,
   className = "",
 }) => {
   const [isMenuAkunOpen, setIsMenuAkunOpen] = useState(false);
+  const [namaDariApi, setNamaDariApi] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (namaPengguna) return;
+    let aktif = true;
+    fetch("/api/akun/profil")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (aktif && json?.data?.nama) {
+          setNamaDariApi(String(json.data.nama));
+        }
+      })
+      .catch(() => {
+        // Abaikan jika sesi belum tersedia
+      });
+    return () => {
+      aktif = false;
+    };
+  }, [namaPengguna]);
+
+  const namaTampil = namaPengguna || namaDariApi || "Pengguna Kios";
 
   return (
     <div className={`${styles.viewport} ${className}`}>
@@ -41,15 +62,17 @@ export const PageLayout: React.FC<PageLayoutProps> = ({
 
       <main className={styles.content}>{children}</main>
 
-      <BottomNavigation
-        peran={peran}
-        onOpenAkun={() => setIsMenuAkunOpen(true)}
-      />
+      {!isMenuAkunOpen && (
+        <BottomNavigation
+          peran={peran}
+          onOpenAkun={() => setIsMenuAkunOpen(true)}
+        />
+      )}
 
       <MenuAkun
         isOpen={isMenuAkunOpen}
         onClose={() => setIsMenuAkunOpen(false)}
-        nama={namaPengguna}
+        nama={namaTampil}
         peran={peran.charAt(0).toUpperCase() + peran.slice(1)}
       />
     </div>

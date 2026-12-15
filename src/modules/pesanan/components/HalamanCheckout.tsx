@@ -21,12 +21,12 @@ import type { MetodeBayar, MetodePengiriman } from '@/modules/pesanan/types';
 import styles from './HalamanCheckout.module.css';
 
 // [AI] prompt: "Komponen HalamanCheckout membaca keranjang localStorage, menghitung estimasi, dan mengirim pesanan baru ke server."
-export function HalamanCheckout() {
+export function HalamanCheckout({ alamatAwal = '' }: { alamatAwal?: string }) {
   const router = useRouter();
   const [keranjang, setKeranjang] = useState<ItemKeranjang[]>([]);
   const [siap, setSiap] = useState(false);
   const [metodePengiriman, setMetodePengiriman] = useState<MetodePengiriman>('Diantar');
-  const [alamatKirim, setAlamatKirim] = useState('');
+  const [alamatKirim, setAlamatKirim] = useState(alamatAwal);
   const [metodeBayar, setMetodeBayar] = useState<MetodeBayar>('Tunai');
   const [mengirim, setMengirim] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
@@ -39,14 +39,24 @@ export function HalamanCheckout() {
     return () => clearTimeout(id);
   }, []);
 
-  function ubahBerat(idBuah: number, delta: number) {
+  function ubahJumlahItem(idBuah: number, arah: 1 | -1) {
     const baru = keranjang
-      .map((item) =>
-        item.idBuah === idBuah
-          ? { ...item, beratKg: Math.round((item.beratKg + delta) * 1000) / 1000 }
-          : item
-      )
-      .filter((item) => item.beratKg > 0);
+      .map((item) => {
+        if (item.idBuah !== idBuah) return item;
+        if (item.modeBeli === 'biji' && item.beratPerBijiKg) {
+          const bijiBaru = (item.jumlahBiji ?? 1) + arah;
+          return {
+            ...item,
+            jumlahBiji: bijiBaru,
+            beratKg: Math.round(bijiBaru * item.beratPerBijiKg * 1000) / 1000,
+          };
+        }
+        return {
+          ...item,
+          beratKg: Math.round((item.beratKg + arah * 0.5) * 1000) / 1000,
+        };
+      })
+      .filter((item) => item.beratKg > 0 && (item.modeBeli !== 'biji' || (item.jumlahBiji ?? 0) > 0));
     setKeranjang(baru);
     simpanKeranjang(baru);
   }
@@ -145,8 +155,18 @@ export function HalamanCheckout() {
             <div className={styles.itemInfo}>
               <span className={styles.namaBuah}>{item.namaBuah}</span>
               <span className={styles.hargaSatuan}>
-                {formatRupiah(item.hargaPerKg)} / {item.simbolSatuan} • Subtotal{' '}
-                {formatRupiah(item.beratKg * item.hargaPerKg)}
+                {item.modeBeli === 'biji' && item.beratPerBijiKg ? (
+                  <>
+                    {formatRupiah(Math.round(item.hargaPerKg * item.beratPerBijiKg))} / biji (≈{' '}
+                    {item.beratKg.toLocaleString('id-ID')} {item.simbolSatuan}) • Subtotal{' '}
+                    {formatRupiah(item.beratKg * item.hargaPerKg)}
+                  </>
+                ) : (
+                  <>
+                    {formatRupiah(item.hargaPerKg)} / {item.simbolSatuan} • Subtotal{' '}
+                    {formatRupiah(item.beratKg * item.hargaPerKg)}
+                  </>
+                )}
               </span>
             </div>
 
@@ -155,17 +175,19 @@ export function HalamanCheckout() {
                 <button
                   type="button"
                   className={styles.btnStep}
-                  onClick={() => ubahBerat(item.idBuah, -0.5)}
+                  onClick={() => ubahJumlahItem(item.idBuah, -1)}
                 >
                   −
                 </button>
                 <span className={styles.nilaiBerat}>
-                  {item.beratKg.toLocaleString('id-ID')} {item.simbolSatuan}
+                  {item.modeBeli === 'biji'
+                    ? `${item.jumlahBiji ?? 1} biji`
+                    : `${item.beratKg.toLocaleString('id-ID')} ${item.simbolSatuan}`}
                 </span>
                 <button
                   type="button"
                   className={styles.btnStep}
-                  onClick={() => ubahBerat(item.idBuah, 0.5)}
+                  onClick={() => ubahJumlahItem(item.idBuah, 1)}
                 >
                   +
                 </button>

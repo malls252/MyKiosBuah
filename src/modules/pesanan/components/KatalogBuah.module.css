@@ -6,6 +6,91 @@
   padding-bottom: 72px;
 }
 
+.promoBanner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 16px 16px 14px;
+  background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 58%, #40916c 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(27, 67, 50, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.promoKonten {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  z-index: 1;
+}
+
+.promoBadgeRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.promoBadge {
+  display: inline-block;
+  background: #f59e0b;
+  color: #1f2937;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.promoChip {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.promoJudul {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.promoDeskripsi {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.promoIlustrasi {
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  padding: 6px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.promoIlustrasi img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .searchBox {
   display: flex;
   align-items: center;
@@ -48,16 +133,31 @@
   flex: 1;
 }
 
-.ikonBuah {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
-  background: var(--color-surface-muted, #f3f5f3);
+.gambarBuah {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(46, 107, 62, 0.14);
+  background: #f8faf8;
+}
+
+.badgeBaris {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: var(--color-brand, #2e6b3e);
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.badgePromo {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
 }
 
 .detailTeks {
@@ -82,9 +182,42 @@
 
 .kontrolTambah {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.modeToggle {
+  display: inline-flex;
+  background: var(--color-surface-muted, #f3f5f3);
+  border-radius: 8px;
+  padding: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.modeBtn {
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary, #5f665f);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.modeBtnAktif {
+  background: #ffffff;
+  color: var(--color-brand, #2e6b3e);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.estimasiBiji {
+  font-size: 11px;
+  color: var(--color-text-secondary, #6b7280);
+  font-weight: 400;
 }
 
 .stepper {

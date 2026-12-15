@@ -39,6 +39,22 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
+  // 2b. Rute profil pribadi: cukup wajib login (semua peran login diizinkan, divalidasi ulang oleh wajibPeran di handler)
+  if (pathname === '/api/akun/profil') {
+    if (!sesi) {
+      return NextResponse.json(
+        {
+          error: {
+            kode: 'TIDAK_LOGIN',
+            pesan: 'Autentikasi dibutuhkan. Silakan masuk terlebih dahulu',
+          },
+        },
+        { status: 401 }
+      );
+    }
+    return NextResponse.next();
+  }
+
   // 3. Menentukan peran yang dibutuhkan berdasarkan rute
   let peranYangDibutuhkan: PayloadSesi['peran'] | null = null;
 
@@ -49,7 +65,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   } else if (
     pathname.startsWith('/katalog') ||
     pathname.startsWith('/checkout') ||
-    pathname.startsWith('/pesanan')
+    pathname.startsWith('/pesanan') ||
+    pathname.startsWith('/profil')
   ) {
     peranYangDibutuhkan = 'Pembeli';
   }
