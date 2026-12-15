@@ -14,11 +14,12 @@ export async function GET() {
       },
     });
   } catch (err) {
+    console.error("[GET /api/kesehatan] Gagal menghubungi basis data:", err);
     return NextResponse.json(
       {
         error: {
           kode: "DB_ERROR",
-          pesan: (err as Error).message || "Gagal menghubungi basis data Neon.",
+          pesan: "Gagal menghubungi basis data.",
         },
       },
       { status: 500 }
