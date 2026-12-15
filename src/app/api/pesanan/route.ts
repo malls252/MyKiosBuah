@@ -23,10 +23,11 @@ export async function GET(request: NextRequest) {
       status = statusParam as StatusPesanan;
     }
 
-    const cari = searchParams.get('cari') ?? undefined;
+    const cariRaw = searchParams.get('cari');
+    const cari = cariRaw ? cariRaw.trim().slice(0, 100) : undefined;
     const halamanRaw = searchParams.get('halaman');
     const halaman = halamanRaw ? Number(halamanRaw) : 1;
-    if (Number.isNaN(halaman) || halaman < 1) {
+    if (!Number.isInteger(halaman) || halaman < 1 || halaman > 10000) {
       throw new ErrorValidasi('Parameter halaman harus berupa bilangan bulat positif');
     }
 
