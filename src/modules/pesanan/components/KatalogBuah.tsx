@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { formatRupiah } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
@@ -13,7 +14,14 @@ import {
   bacaKeranjang,
   simpanKeranjang,
   type ItemKeranjang,
+  type ModeBeli,
 } from '@/modules/pesanan/lib/keranjang';
+import {
+  dapatkanBeratPerBijiKg,
+  dapatkanGambarBuah,
+  dapatkanTagPromoBuah,
+  formatEstimasiBeratBiji,
+} from '@/modules/pesanan/lib/gambarBuah';
 import styles from './KatalogBuah.module.css';
 
 interface BuahKatalog {
@@ -32,6 +40,7 @@ export function KatalogBuah() {
   const [kataCari, setKataCari] = useState('');
   const [kategoriAktif, setKategoriAktif] = useState('Semua');
   const [keranjang, setKeranjang] = useState<ItemKeranjang[]>([]);
+  const [modePilihan, setModePilihan] = useState<Record<number, ModeBeli>>({});
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -86,29 +95,106 @@ export function KatalogBuah() {
     });
   }, [daftarBuah, kategoriAktif, kataCari]);
 
-  function ubahBeratKeranjang(buah: BuahKatalog, delta: number) {
+  function ambilModeBuah(buahId: number, diKeranjang?: ItemKeranjang): ModeBeli {
+    return modePilihan[buahId] ?? diKeranjang?.modeBeli ?? 'kg';
+  }
+
+  function ubahModeBuah(buah: BuahKatalog, modeBaru: ModeBeli) {
+    setModePilihan((prev) => ({ ...prev, [buah.idBuah]: modeBaru }));
     const ada = keranjang.find((item) => item.idBuah === buah.idBuah);
+    if (!ada) return;
+
+    const beratPerBiji = dapatkanBeratPerBijiKg(buah.namaBuah);
+    const baru = keranjang.map((item) => {
+      if (item.idBuah !== buah.idBuah) return item;
+      if (modeBaru === 'biji') {
+        const jumlahBiji = Math.max(1, Math.round(item.beratKg / beratPerBiji));
+        const beratKg = Math.round(jumlahBiji * beratPerBiji * 1000) / 1000;
+        return {
+          ...item,
+          modeBeli: 'biji' as const,
+          jumlahBiji,
+          beratPerBijiKg: beratPerBiji,
+          beratKg,
+        };
+      }
+      const beratKg = Math.max(0.5, Math.round(item.beratKg * 2) / 2);
+      return {
+        ...item,
+        modeBeli: 'kg' as const,
+        jumlahBiji: undefined,
+        beratPerBijiKg: undefined,
+        beratKg,
+      };
+    });
+    setKeranjang(baru);
+    simpanKeranjang(baru);
+  }
+
+  function ubahJumlahKeranjang(buah: BuahKatalog, delta: number, mode: ModeBeli) {
+    const ada = keranjang.find((item) => item.idBuah === buah.idBuah);
+    const beratPerBiji = dapatkanBeratPerBijiKg(buah.namaBuah);
     let baru: ItemKeranjang[];
+
     if (!ada) {
       if (delta <= 0) return;
-      baru = [
-        ...keranjang,
-        {
-          idBuah: buah.idBuah,
-          namaBuah: buah.namaBuah,
-          namaKategori: buah.namaKategori,
-          hargaPerKg: buah.hargaPerKg,
-          simbolSatuan: buah.simbolSatuan,
-          beratKg: 1,
-        },
-      ];
+      if (mode === 'biji') {
+        baru = [
+          ...keranjang,
+          {
+            idBuah: buah.idBuah,
+            namaBuah: buah.namaBuah,
+            namaKategori: buah.namaKategori,
+            hargaPerKg: buah.hargaPerKg,
+            simbolSatuan: buah.simbolSatuan,
+            beratKg: beratPerBiji,
+            modeBeli: 'biji',
+            jumlahBiji: 1,
+            beratPerBijiKg: beratPerBiji,
+          },
+        ];
+      } else {
+        baru = [
+          ...keranjang,
+          {
+            idBuah: buah.idBuah,
+            namaBuah: buah.namaBuah,
+            namaKategori: buah.namaKategori,
+            hargaPerKg: buah.hargaPerKg,
+            simbolSatuan: buah.simbolSatuan,
+            beratKg: 1,
+            modeBeli: 'kg',
+          },
+        ];
+      }
+    } else if (mode === 'biji') {
+      const bijiSekarang = ada.jumlahBiji ?? Math.max(1, Math.round(ada.beratKg / beratPerBiji));
+      const bijiBaru = bijiSekarang + delta;
+      if (bijiBaru <= 0) {
+        baru = keranjang.filter((item) => item.idBuah !== buah.idBuah);
+      } else {
+        const beratKg = Math.round(bijiBaru * beratPerBiji * 1000) / 1000;
+        baru = keranjang.map((item) =>
+          item.idBuah === buah.idBuah
+            ? {
+                ...item,
+                modeBeli: 'biji',
+                jumlahBiji: Math.min(bijiBaru, 999),
+                beratPerBijiKg: beratPerBiji,
+                beratKg: Math.min(beratKg, 999),
+              }
+            : item
+        );
+      }
     } else {
       const beratBaru = Math.round((ada.beratKg + delta) * 1000) / 1000;
       if (beratBaru <= 0) {
         baru = keranjang.filter((item) => item.idBuah !== buah.idBuah);
       } else {
         baru = keranjang.map((item) =>
-          item.idBuah === buah.idBuah ? { ...item, beratKg: Math.min(beratBaru, 999) } : item
+          item.idBuah === buah.idBuah
+            ? { ...item, modeBeli: 'kg', jumlahBiji: undefined, beratPerBijiKg: undefined, beratKg: Math.min(beratBaru, 999) }
+            : item
         );
       }
     }
@@ -123,6 +209,23 @@ export function KatalogBuah() {
 
   return (
     <div className={styles.wrapper}>
+      {/* [AI] prompt: "Tambahkan banner promosi dan diskon di bagian atas katalog pembeli agar tampilan lebih menarik." */}
+      <div className={styles.promoBanner} role="region" aria-label="Promosi KiosBuah">
+        <div className={styles.promoKonten}>
+          <div className={styles.promoBadgeRow}>
+            <span className={styles.promoBadge}>Promo Panen Segar</span>
+            <span className={styles.promoChip}>Hemat s.d. 15%</span>
+          </div>
+          <h3 className={styles.promoJudul}>Buah Segar Langsung dari Kebun</h3>
+          <p className={styles.promoDeskripsi}>
+            Gratis ongkir area Pasuruan untuk minimal belanja Rp100.000 &amp; garansi buah segar pilihan setiap hari!
+          </p>
+        </div>
+        <div className={styles.promoIlustrasi} aria-hidden="true">
+          <Image src="/buah/default.svg" alt="" width={56} height={56} />
+        </div>
+      </div>
+
       <SectionHeader
         title="Katalog Buah Segar"
         subtitle={`${buahTersaring.length} buah tersedia`}
@@ -175,46 +278,86 @@ export function KatalogBuah() {
         <div className={styles.gridBuah}>
           {buahTersaring.map((buah) => {
             const diKeranjang = keranjang.find((item) => item.idBuah === buah.idBuah);
+            const tagPromo = dapatkanTagPromoBuah(buah.namaBuah);
+            const mode = ambilModeBuah(buah.idBuah, diKeranjang);
+            const beratPerBiji = dapatkanBeratPerBijiKg(buah.namaBuah);
+            const hargaPerBiji = Math.round(buah.hargaPerKg * beratPerBiji);
+            const jumlahBiji =
+              diKeranjang?.jumlahBiji ??
+              (diKeranjang ? Math.max(1, Math.round(diKeranjang.beratKg / beratPerBiji)) : 0);
+
             return (
               <KartuPanel key={buah.idBuah} variant="putih" padding="md">
                 <div className={styles.buahRow}>
                   <div className={styles.buahInfo}>
-                    <div className={styles.ikonBuah} aria-hidden="true">
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="12" cy="13" r="7" />
-                        <path d="M12 6c0-2 1.5-3 3-3" />
-                      </svg>
-                    </div>
+                    <Image
+                      src={dapatkanGambarBuah(buah.namaBuah)}
+                      alt={buah.namaBuah}
+                      className={styles.gambarBuah}
+                      width={64}
+                      height={64}
+                    />
                     <div className={styles.detailTeks}>
                       <h3 className={styles.namaBuah}>{buah.namaBuah}</h3>
-                      <div>
+                      <div className={styles.badgeBaris}>
                         <Pill variant="netral">{buah.namaKategori}</Pill>
+                        {tagPromo && <span className={styles.badgePromo}>{tagPromo}</span>}
                       </div>
                       <span className={styles.hargaBuah}>
-                        {formatRupiah(buah.hargaPerKg)} / {buah.simbolSatuan}
+                        {mode === 'biji' ? (
+                          <>
+                            {formatRupiah(hargaPerBiji)} / biji{' '}
+                            <span className={styles.estimasiBiji}>
+                              ({formatEstimasiBeratBiji(beratPerBiji)})
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            {formatRupiah(buah.hargaPerKg)} / {buah.simbolSatuan}
+                          </>
+                        )}
                       </span>
                     </div>
                   </div>
 
                   <div className={styles.kontrolTambah}>
+                    <div className={styles.modeToggle} role="group" aria-label={`Satuan beli ${buah.namaBuah}`}>
+                      <button
+                        type="button"
+                        className={`${styles.modeBtn} ${mode === 'kg' ? styles.modeBtnAktif : ''}`}
+                        onClick={() => ubahModeBuah(buah, 'kg')}
+                      >
+                        Per Kg
+                      </button>
+                      <button
+                        type="button"
+                        className={`${styles.modeBtn} ${mode === 'biji' ? styles.modeBtnAktif : ''}`}
+                        onClick={() => ubahModeBuah(buah, 'biji')}
+                      >
+                        Per Biji
+                      </button>
+                    </div>
+
                     {diKeranjang ? (
                       <div className={styles.stepper}>
                         <button
                           type="button"
                           className={styles.btnStep}
                           aria-label={`Kurangi ${buah.namaBuah}`}
-                          onClick={() => ubahBeratKeranjang(buah, -0.5)}
+                          onClick={() => ubahJumlahKeranjang(buah, mode === 'biji' ? -1 : -0.5, mode)}
                         >
                           −
                         </button>
                         <span className={styles.nilaiBerat}>
-                          {diKeranjang.beratKg.toLocaleString('id-ID')} {buah.simbolSatuan}
+                          {mode === 'biji'
+                            ? `${jumlahBiji} biji`
+                            : `${diKeranjang.beratKg.toLocaleString('id-ID')} ${buah.simbolSatuan}`}
                         </span>
                         <button
                           type="button"
                           className={styles.btnStep}
                           aria-label={`Tambah ${buah.namaBuah}`}
-                          onClick={() => ubahBeratKeranjang(buah, 0.5)}
+                          onClick={() => ubahJumlahKeranjang(buah, mode === 'biji' ? 1 : 0.5, mode)}
                         >
                           +
                         </button>
@@ -223,7 +366,7 @@ export function KatalogBuah() {
                       <Button
                         title="+ Keranjang"
                         variant="utama"
-                        onClick={() => ubahBeratKeranjang(buah, 1)}
+                        onClick={() => ubahJumlahKeranjang(buah, 1, mode)}
                       />
                     )}
                   </div>
