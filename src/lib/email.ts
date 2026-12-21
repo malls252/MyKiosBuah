@@ -1,4 +1,4 @@
-// [AI] prompt: "Buat helper src/lib/email.ts untuk mengirim email tautan reset password menggunakan Resend API atau SMTP nodemailer."
+// [AI] prompt: "Buat helper src/lib/email.ts untuk mengirim email tautan reset password menggunakan SMTP nodemailer atau Resend API."
 import nodemailer from 'nodemailer';
 import { AppError } from './errors';
 
@@ -12,9 +12,9 @@ function escapeHtml(teks: string): string {
 }
 
 export function apakahEmailTerkonfigurasi(): boolean {
-  const adaResend = Boolean(process.env.RESEND_API_KEY?.trim());
   const adaSmtp = Boolean(process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim());
-  return adaResend || adaSmtp;
+  const adaResend = Boolean(process.env.RESEND_API_KEY?.trim());
+  return adaSmtp || adaResend;
 }
 
 export async function kirimEmailResetPassword(params: {
@@ -75,12 +75,44 @@ export async function kirimEmailResetPassword(params: {
     </div>
   `.trim();
 
+  const smtpUser = process.env.SMTP_USER?.trim();
+  const smtpPass = process.env.SMTP_PASS?.trim();
   const resendKey = process.env.RESEND_API_KEY?.trim();
   const pengirim =
     process.env.EMAIL_FROM?.trim() ||
-    (process.env.SMTP_USER?.trim()
-      ? `MyKiosBuah <${process.env.SMTP_USER.trim()}>`
-      : 'MyKiosBuah <onboarding@resend.dev>');
+    (smtpUser ? `MyKiosBuah <${smtpUser}>` : 'MyKiosBuah <onboarding@resend.dev>');
+
+  // Prioritaskan SMTP (misal Gmail App Password) agar bisa mengirim ke semua alamat email pembeli tanpa domain kustom.
+  if (smtpUser && smtpPass) {
+    const port = Number(process.env.SMTP_PORT || 465);
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST?.trim() || 'smtp.gmail.com',
+      port,
+      secure: port === 465,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+    });
+
+    try {
+      await transporter.sendMail({
+        from: pengirim,
+        to: params.ke,
+        subject: subjek,
+        text: teks,
+        html,
+      });
+      return;
+    } catch (err) {
+      console.error('[Email SMTP] Gagal mengirim email:', err);
+      throw new AppError(
+        'Gagal mengirim email melalui SMTP. Periksa konfigurasi SMTP_USER dan SMTP_PASS.',
+        'GAGAL_KIRIM_EMAIL',
+        502
+      );
+    }
+  }
 
   if (resendKey) {
     const resp = await fetch('https://api.resend.com/emails', {
@@ -107,25 +139,5 @@ export async function kirimEmailResetPassword(params: {
         502
       );
     }
-    return;
   }
-
-  const port = Number(process.env.SMTP_PORT || 465);
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST?.trim() || 'smtp.gmail.com',
-    port,
-    secure: port === 465,
-    auth: {
-      user: process.env.SMTP_USER!.trim(),
-      pass: process.env.SMTP_PASS!.trim(),
-    },
-  });
-
-  await transporter.sendMail({
-    from: pengirim,
-    to: params.ke,
-    subject: subjek,
-    text: teks,
-    html,
-  });
 }
