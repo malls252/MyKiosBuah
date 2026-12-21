@@ -13,6 +13,8 @@ function petakanKePengguna(baris: Record<string, unknown>): Pengguna {
     peran: baris.peran as PeranPengguna,
     noTelepon: (baris.no_telepon as string | null) ?? null,
     alamat: (baris.alamat as string | null) ?? null,
+    latitude: baris.latitude !== null && baris.latitude !== undefined ? Number(baris.latitude) : null,
+    longitude: baris.longitude !== null && baris.longitude !== undefined ? Number(baris.longitude) : null,
     aktif: baris.aktif as boolean,
   };
 }
@@ -28,7 +30,7 @@ function petakanKePenggunaDenganHash(baris: Record<string, unknown>): PenggunaDe
 // [AI] prompt: Fungsi cariPenggunaByEmail(email) mencari pengguna berdasarkan email untuk login, mengembalikan PenggunaDenganHash atau null
 export async function cariPenggunaByEmail(email: string): Promise<PenggunaDenganHash | null> {
   const sql = `
-    SELECT id_pengguna, nama, email, password_hash, peran, no_telepon, alamat, aktif
+    SELECT id_pengguna, nama, email, password_hash, peran, no_telepon, alamat, latitude, longitude, aktif
     FROM pengguna
     WHERE email = $1
     LIMIT 1;
@@ -45,7 +47,7 @@ export async function cariPenggunaByEmail(email: string): Promise<PenggunaDengan
 // [AI] prompt: Fungsi cariPenggunaById(id) mencari data publik pengguna berdasarkan id, mengembalikan Pengguna (tanpa hash) atau null
 export async function cariPenggunaById(id: number): Promise<Pengguna | null> {
   const sql = `
-    SELECT id_pengguna, nama, email, peran, no_telepon, alamat, aktif
+    SELECT id_pengguna, nama, email, peran, no_telepon, alamat, latitude, longitude, aktif
     FROM pengguna
     WHERE id_pengguna = $1
     LIMIT 1;
@@ -74,7 +76,7 @@ export async function buatPengguna(
   const sql = `
     INSERT INTO pengguna (nama, email, password_hash, peran, no_telepon, alamat, aktif)
     VALUES ($1, $2, $3, $4, $5, $6, TRUE)
-    RETURNING id_pengguna, nama, email, peran, no_telepon, alamat, aktif;
+    RETURNING id_pengguna, nama, email, peran, no_telepon, alamat, latitude, longitude, aktif;
   `;
   const params = [
     data.nama,
@@ -103,7 +105,7 @@ export async function buatPengguna(
 // [AI] prompt: Fungsi daftarAkunKasir() mengambil semua pengguna dengan peran Kasir yang diurutkan berdasarkan nama (tanpa hash)
 export async function daftarAkunKasir(): Promise<Pengguna[]> {
   const sql = `
-    SELECT id_pengguna, nama, email, peran, no_telepon, alamat, aktif
+    SELECT id_pengguna, nama, email, peran, no_telepon, alamat, latitude, longitude, aktif
     FROM pengguna
     WHERE peran = 'Kasir'
     ORDER BY nama ASC;
@@ -153,7 +155,7 @@ export async function ubahPenggunaKasir(
     UPDATE pengguna
     SET ${klausaSet.join(', ')}
     WHERE id_pengguna = $1 AND peran = 'Kasir'
-    RETURNING id_pengguna, nama, email, peran, no_telepon, alamat, aktif;
+    RETURNING id_pengguna, nama, email, peran, no_telepon, alamat, latitude, longitude, aktif;
   `;
 
   const hasil = await query(sql, params);
@@ -171,7 +173,7 @@ export async function setAktifPengguna(id: number, aktif: boolean): Promise<Peng
     UPDATE pengguna
     SET aktif = $2
     WHERE id_pengguna = $1
-    RETURNING id_pengguna, nama, email, peran, no_telepon, alamat, aktif;
+    RETURNING id_pengguna, nama, email, peran, no_telepon, alamat, latitude, longitude, aktif;
   `;
   const hasil = await query(sql, [id, aktif]);
 
@@ -182,22 +184,35 @@ export async function setAktifPengguna(id: number, aktif: boolean): Promise<Peng
   return petakanKePengguna(hasil.rows[0]);
 }
 
-// [AI] prompt: Fungsi ubahProfilPengguna(id, data) memperbarui nama, no_telepon, dan alamat pengguna yang sedang login
+// [AI] prompt: Fungsi ubahProfilPengguna(id, data) memperbarui nama, no_telepon, alamat, dan titik koordinat pengguna yang sedang login
 export async function ubahProfilPengguna(
   id: number,
   data: {
     nama: string;
     noTelepon: string | null;
     alamat: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
   }
 ): Promise<Pengguna> {
   const sql = `
     UPDATE pengguna
-    SET nama = $2, no_telepon = $3, alamat = $4
+    SET nama = $2,
+        no_telepon = $3,
+        alamat = $4,
+        latitude = COALESCE($5, latitude),
+        longitude = COALESCE($6, longitude)
     WHERE id_pengguna = $1
-    RETURNING id_pengguna, nama, email, peran, no_telepon, alamat, aktif;
+    RETURNING id_pengguna, nama, email, peran, no_telepon, alamat, latitude, longitude, aktif;
   `;
-  const hasil = await query(sql, [id, data.nama, data.noTelepon, data.alamat]);
+  const hasil = await query(sql, [
+    id,
+    data.nama,
+    data.noTelepon,
+    data.alamat,
+    data.latitude ?? null,
+    data.longitude ?? null,
+  ]);
 
   if (hasil.rows.length === 0) {
     throw new ErrorTidakDitemukan('Pengguna tidak ditemukan');

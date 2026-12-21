@@ -9,6 +9,8 @@ export type Pengguna = {
   peran: PeranPengguna;
   noTelepon: string | null;
   alamat: string | null;
+  latitude: number | null;
+  longitude: number | null;
   aktif: boolean;
 };
 

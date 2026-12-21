@@ -8,6 +8,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { CardPanel } from "@/components/ui/CardPanel";
 import { Pill } from "@/components/ui/Pill";
 import { Button } from "@/components/ui/Button";
+import { PetaLokasi } from "@/components/ui/PetaLokasi";
 import type { Pengguna } from "@/modules/akun/types";
 import styles from "./page.module.css";
 
@@ -18,6 +19,8 @@ export default function HalamanProfilPembeli() {
   const [nama, setNama] = useState("");
   const [noTelepon, setNoTelepon] = useState("");
   const [alamat, setAlamat] = useState("");
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
 
   const [sedangMemuat, setSedangMemuat] = useState(true);
   const [sedangSimpan, setSedangSimpan] = useState(false);
@@ -41,6 +44,8 @@ export default function HalamanProfilPembeli() {
           setNama(data.nama || "");
           setNoTelepon(data.noTelepon || "");
           setAlamat(data.alamat || "");
+          setLatitude(data.latitude ?? null);
+          setLongitude(data.longitude ?? null);
         }
       } catch (err) {
         if (aktif) {
@@ -78,6 +83,8 @@ export default function HalamanProfilPembeli() {
           nama: nama.trim(),
           noTelepon: noTelepon.trim() || null,
           alamat: alamat.trim() || null,
+          latitude,
+          longitude,
         }),
       });
       const json = await res.json().catch(() => null);
@@ -90,6 +97,8 @@ export default function HalamanProfilPembeli() {
       setNama(dataTerbaru.nama || "");
       setNoTelepon(dataTerbaru.noTelepon || "");
       setAlamat(dataTerbaru.alamat || "");
+      setLatitude(dataTerbaru.latitude ?? null);
+      setLongitude(dataTerbaru.longitude ?? null);
       setPesanSukses("Profil Anda berhasil diperbarui.");
       router.refresh();
     } catch (err) {
@@ -219,6 +228,21 @@ export default function HalamanProfilPembeli() {
                     maxLength={255}
                     disabled={sedangSimpan}
                   />
+                  <div style={{ marginTop: 10 }}>
+                    <PetaLokasi
+                      mode="pilih"
+                      lat={latitude}
+                      lng={longitude}
+                      alamatTujuan={alamat}
+                      onPilihLokasi={(latBaru, lngBaru, alamatTerdeteksi) => {
+                        setLatitude(latBaru);
+                        setLongitude(lngBaru);
+                        if (alamatTerdeteksi && !alamat.trim()) {
+                          setAlamat(alamatTerdeteksi);
+                        }
+                      }}
+                    />
+                  </div>
                 </div>
 
                 <Button
