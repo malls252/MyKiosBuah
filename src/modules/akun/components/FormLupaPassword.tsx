@@ -1,4 +1,4 @@
-// [AI] prompt: "Perbarui FormLupaPassword.tsx agar hanya meminta email dan mengirimkan tautan reset password langsung ke kotak masuk email pengguna."
+// [AI] prompt: "Ubah FormLupaPassword.tsx agar hanya meminta email dan mengirimkan tautan reset ke inbox pengguna tanpa form reset langsung di halaman ini."
 'use client';
 
 import React, { useState } from 'react';
@@ -9,16 +9,17 @@ import styles from './FormLogin.module.css';
 
 export const FormLupaPassword: React.FC = () => {
   const [email, setEmail] = useState('');
-  const [terkirimKe, setTerkirimKe] = useState<string | null>(null);
+  const [terkirim, setTerkirim] = useState(false);
   const [sedangMemuat, setSedangMemuat] = useState(false);
   const [pesanError, setPesanError] = useState<string | null>(null);
+  const [pesanSukses, setPesanSukses] = useState<string | null>(null);
 
-  const tanganiKirim = async (e: React.FormEvent) => {
+  const tanganiSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPesanError(null);
 
     if (!email.trim()) {
-      setPesanError('Alamat email wajib diisi.');
+      setPesanError('Email wajib diisi.');
       return;
     }
 
@@ -27,19 +28,24 @@ export const FormLupaPassword: React.FC = () => {
       const respons = await fetch('/api/auth/lupa-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({
+          email: email.trim(),
+        }),
       });
       const hasil = await respons.json().catch(() => null);
 
       if (!respons.ok) {
         setPesanError(
-          hasil?.error?.pesan ||
-            'Gagal mengirim email atur ulang password. Pastikan server email telah dikonfigurasi.'
+          hasil?.error?.pesan || 'Gagal mengirim email reset password. Silakan coba lagi.'
         );
         return;
       }
 
-      setTerkirimKe(email.trim());
+      setPesanSukses(
+        hasil?.data?.pesan ||
+          'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim ke email Anda.'
+      );
+      setTerkirim(true);
     } catch {
       setPesanError('Gagal terhubung ke server. Silakan coba beberapa saat lagi.');
     } finally {
@@ -49,46 +55,16 @@ export const FormLupaPassword: React.FC = () => {
 
   return (
     <KartuPanel variant="putih" padding="lg">
-      {terkirimKe ? (
-        <div className={styles.form}>
-          <div className={styles.panelSukses} role="status">
-            Tautan atur ulang password telah dikirim ke email <strong>{terkirimKe}</strong> (jika
-            terdaftar di sistem).
-          </div>
-
+      {!terkirim ? (
+        <form onSubmit={tanganiSubmit} className={styles.form} noValidate>
           <p className={styles.subjudulInfo}>
-            Silakan buka kotak masuk email Anda (termasuk folder <strong>Spam</strong> atau{' '}
-            <strong>Promosi</strong>), lalu klik tombol <strong>Atur Ulang Password</strong> di
-            dalam email tersebut dalam waktu <strong>15 menit</strong>.
-          </p>
-
-          <Tombol
-            type="button"
-            variant="sekunder"
-            title="Kirim Ulang dengan Email Lain"
-            fullWidth
-            onClick={() => {
-              setTerkirimKe(null);
-              setPesanError(null);
-            }}
-          />
-
-          <div className={styles.footerForm}>
-            <Link href="/login" className={styles.tautan}>
-              Kembali ke halaman Masuk
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <form onSubmit={tanganiKirim} className={styles.form} noValidate>
-          <p className={styles.subjudulInfo}>
-            Masukkan alamat <strong>email</strong> akun Anda. Kami akan mengirimkan tautan atur
-            ulang password langsung ke email Anda.
+            Masukkan alamat <strong>email</strong> akun Anda. Kami akan mengirimkan tautan
+            penggantian kata sandi langsung ke kotak masuk email Anda.
           </p>
 
           <div className={styles.kelompokInput}>
             <label htmlFor="lupa-email" className={styles.label}>
-              Email Akun
+              Email Terdaftar
             </label>
             <input
               id="lupa-email"
@@ -124,6 +100,37 @@ export const FormLupaPassword: React.FC = () => {
             </Link>
           </div>
         </form>
+      ) : (
+        <div className={styles.form}>
+          <div className={styles.panelSukses} role="status">
+            <strong>Cek Email Anda</strong>
+            <p style={{ margin: '6px 0 0' }}>{pesanSukses}</p>
+          </div>
+
+          <p className={styles.subjudulInfo}>
+            Buka email dari <strong>MyKiosBuah</strong> di kotak masuk (atau folder Spam/Promosi),
+            lalu klik tombol <strong>Atur Ulang Password</strong> di dalam email tersebut untuk
+            mengganti kata sandi Anda (berlaku 15 menit).
+          </p>
+
+          <Tombol
+            type="button"
+            variant="sekunder"
+            title="Kirim Ulang ke Email Lain"
+            fullWidth
+            onClick={() => {
+              setTerkirim(false);
+              setPesanSukses(null);
+              setPesanError(null);
+            }}
+          />
+
+          <div className={styles.footerForm}>
+            <Link href="/login" className={styles.tautan}>
+              Kembali ke halaman Masuk
+            </Link>
+          </div>
+        </div>
       )}
     </KartuPanel>
   );

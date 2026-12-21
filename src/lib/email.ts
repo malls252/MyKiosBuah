@@ -1,97 +1,131 @@
-// [AI] prompt: "Buat src/lib/email.ts memakai Nodemailer untuk mengirim tautan reset password ke email pengguna via SMTP Gmail/custom SMTP."
+// [AI] prompt: "Buat helper src/lib/email.ts untuk mengirim email tautan reset password menggunakan Resend API atau SMTP nodemailer."
 import nodemailer from 'nodemailer';
+import { AppError } from './errors';
 
 function escapeHtml(teks: string): string {
   return teks
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-export function konfigurasiEmailTersedia(): boolean {
-  return Boolean(process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim());
+export function apakahEmailTerkonfigurasi(): boolean {
+  const adaResend = Boolean(process.env.RESEND_API_KEY?.trim());
+  const adaSmtp = Boolean(process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim());
+  return adaResend || adaSmtp;
 }
 
 export async function kirimEmailResetPassword(params: {
-  keEmail: string;
-  namaPenerima: string;
+  ke: string;
+  nama: string;
   tautanReset: string;
-  kedaluwarsaMenit: number;
+  kedaluwarsaMenit?: number;
 }): Promise<void> {
-  const smtpUser = process.env.SMTP_USER?.trim();
-  const smtpPass = process.env.SMTP_PASS?.trim();
-  const smtpHost = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
-  const smtpPort = Number(process.env.SMTP_PORT || '465');
-  const smtpFrom = process.env.SMTP_FROM?.trim() || `MyKiosBuah <${smtpUser}>`;
-
-  if (!smtpUser || !smtpPass) {
-    throw new Error(
-      'Layanan pengiriman email (SMTP_USER / SMTP_PASS) belum dikonfigurasi di server.'
+  if (!apakahEmailTerkonfigurasi()) {
+    throw new AppError(
+      'Layanan pengiriman email belum dikonfigurasi oleh admin kios (SMTP / Resend)',
+      'EMAIL_BELUM_TERKONFIGURASI',
+      503
     );
   }
 
-  const transporter = nodemailer.createTransport({
-    host: smtpHost,
-    port: smtpPort,
-    secure: smtpPort === 465,
-    auth: {
-      user: smtpUser,
-      pass: smtpPass,
-    },
-  });
-
-  const namaAman = escapeHtml(params.namaPenerima);
+  const kedaluwarsaMenit = params.kedaluwarsaMenit ?? 15;
+  const subjek = 'Atur Ulang Kata Sandi — MyKiosBuah';
+  const namaAman = escapeHtml(params.nama);
   const tautanAman = escapeHtml(params.tautanReset);
 
-  const teksBiasa = [
-    `Halo ${params.namaPenerima},`,
+  const teks = [
+    `Halo ${params.nama},`,
     '',
     'Kami menerima permintaan untuk mengatur ulang kata sandi akun MyKiosBuah Anda.',
-    `Silakan buka tautan berikut (berlaku ${params.kedaluwarsaMenit} menit):`,
+    'Silakan buka tautan berikut untuk membuat kata sandi baru (berlaku ' +
+      `${kedaluwarsaMenit} menit):`,
     params.tautanReset,
     '',
     'Jika Anda tidak meminta pengaturan ulang kata sandi, abaikan email ini.',
-    '',
-    'Salam,',
-    'MyKiosBuah — Kios Buah Bapak Ali Mansur',
   ].join('\n');
 
   const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 20px; color: #1b221b; background: #f8faf8; border-radius: 12px; border: 1px solid #dce5dc;">
-      <h2 style="margin: 0 0 8px; color: #2e6b3e;">MyKiosBuah</h2>
-      <p style="margin: 0 0 16px; font-size: 13px; color: #5a655a;">Kios Buah Bapak Ali Mansur</p>
-      <div style="background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #e2e6e2;">
-        <p style="margin: 0 0 12px; font-size: 14px;">Halo <strong>${namaAman}</strong>,</p>
-        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.5;">
-          Kami menerima permintaan untuk mengatur ulang kata sandi akun MyKiosBuah Anda. Klik tombol di bawah ini untuk membuat kata sandi baru:
-        </p>
-        <div style="text-align: center; margin: 22px 0;">
-          <a href="${tautanAman}" style="display: inline-block; background: #2e6b3e; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 8px;">
+    <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #1b221b; line-height: 1.6;">
+      <div style="background: #2e6b3e; color: #ffffff; padding: 18px 24px; border-radius: 12px 12px 0 0;">
+        <h2 style="margin: 0; font-size: 20px;">MyKiosBuah — Atur Ulang Kata Sandi</h2>
+      </div>
+      <div style="border: 1px solid #d8dfd8; border-top: none; padding: 24px; border-radius: 0 0 12px 12px; background: #ffffff;">
+        <p style="margin-top: 0;">Halo <strong>${namaAman}</strong>,</p>
+        <p>Kami menerima permintaan untuk mengatur ulang kata sandi akun MyKiosBuah Anda. Klik tombol di bawah ini untuk membuat kata sandi baru:</p>
+        <p style="text-align: center; margin: 24px 0;">
+          <a href="${tautanAman}" style="display: inline-block; background: #2e6b3e; color: #ffffff; text-decoration: none; font-weight: 700; padding: 12px 24px; border-radius: 8px;">
             Atur Ulang Password
           </a>
-        </div>
-        <p style="margin: 0 0 10px; font-size: 12.5px; color: #5a655a; line-height: 1.5;">
-          Tautan ini hanya dapat digunakan <strong>1 kali</strong> dan berlaku selama <strong>${params.kedaluwarsaMenit} menit</strong>.
         </p>
-        <p style="margin: 0 0 8px; font-size: 12px; color: #737b73; word-break: break-all;">
-          Jika tombol tidak berfungsi, salin dan tempel tautan berikut ke browser Anda:<br/>
+        <p style="font-size: 13px; color: #5a655a;">
+          Tautan ini hanya berlaku selama <strong>${kedaluwarsaMenit} menit</strong> dan hanya dapat digunakan satu kali.
+        </p>
+        <p style="font-size: 12px; color: #737b73; word-break: break-all;">
+          Jika tombol tidak berfungsi, salin dan buka tautan berikut di browser Anda:<br/>
           <a href="${tautanAman}" style="color: #2e6b3e;">${tautanAman}</a>
         </p>
-        <hr style="border: none; border-top: 1px solid #e5e9e3; margin: 16px 0;" />
-        <p style="margin: 0; font-size: 12px; color: #737b73;">
+        <hr style="border: none; border-top: 1px solid #e5e9e3; margin: 18px 0;" />
+        <p style="font-size: 12px; color: #737b73; margin-bottom: 0;">
           Jika Anda tidak pernah meminta perubahan kata sandi, silakan abaikan email ini.
         </p>
       </div>
     </div>
-  `;
+  `.trim();
+
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const pengirim =
+    process.env.EMAIL_FROM?.trim() ||
+    (process.env.SMTP_USER?.trim()
+      ? `MyKiosBuah <${process.env.SMTP_USER.trim()}>`
+      : 'MyKiosBuah <onboarding@resend.dev>');
+
+  if (resendKey) {
+    const resp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: pengirim,
+        to: [params.ke],
+        subject: subjek,
+        html,
+        text: teks,
+      }),
+    });
+
+    if (!resp.ok) {
+      const detail = await resp.text().catch(() => '');
+      console.error('[Email Resend] Gagal mengirim email:', resp.status, detail);
+      throw new AppError(
+        'Gagal mengirim email reset password. Silakan coba beberapa saat lagi.',
+        'GAGAL_KIRIM_EMAIL',
+        502
+      );
+    }
+    return;
+  }
+
+  const port = Number(process.env.SMTP_PORT || 465);
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST?.trim() || 'smtp.gmail.com',
+    port,
+    secure: port === 465,
+    auth: {
+      user: process.env.SMTP_USER!.trim(),
+      pass: process.env.SMTP_PASS!.trim(),
+    },
+  });
 
   await transporter.sendMail({
-    from: smtpFrom,
-    to: params.keEmail,
-    subject: 'Atur Ulang Password Akun MyKiosBuah',
-    text: teksBiasa,
+    from: pengirim,
+    to: params.ke,
+    subject: subjek,
+    text: teks,
     html,
   });
 }
