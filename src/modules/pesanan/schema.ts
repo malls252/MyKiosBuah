@@ -38,6 +38,18 @@ export const skemaBuatPesanan = z
       .trim()
       .max(255, 'Alamat kirim maksimal 255 karakter')
       .optional(),
+    tujuanLat: z
+      .number({ message: 'Koordinat latitude harus berupa angka' })
+      .min(-90, 'Latitude tidak valid')
+      .max(90, 'Latitude tidak valid')
+      .optional()
+      .nullable(),
+    tujuanLng: z
+      .number({ message: 'Koordinat longitude harus berupa angka' })
+      .min(-180, 'Longitude tidak valid')
+      .max(180, 'Longitude tidak valid')
+      .optional()
+      .nullable(),
     metodeBayar: z.enum(['Tunai', 'QRIS'], {
       message: 'Metode bayar harus Tunai atau QRIS',
     }),
@@ -55,12 +67,27 @@ export const skemaBuatPesanan = z
     }
   });
 
-// [AI] prompt: "Skema validasi PATCH /api/pesanan/[id] untuk mengubah status pesanan."
+// [AI] prompt: "Skema validasi PATCH /api/pesanan/[id] untuk mengubah status pesanan dan koordinat awal kurir."
 export const skemaUbahStatusPesanan = z.object({
   statusPesanan: z.enum(['Sedang Disiapkan', 'Sedang Diantar', 'Selesai'], {
     message: 'Status pesanan tidak valid',
   }),
+  kurirLat: z.number().min(-90).max(90).optional().nullable(),
+  kurirLng: z.number().min(-180).max(180).optional().nullable(),
+});
+
+// [AI] prompt: "Skema validasi PATCH /api/pesanan/[id]/lokasi untuk pembaruan posisi GPS live pengantar."
+export const skemaUpdateLokasiKurir = z.object({
+  lat: z
+    .number({ message: 'Latitude wajib berupa angka' })
+    .min(-90, 'Latitude tidak valid')
+    .max(90, 'Latitude tidak valid'),
+  lng: z
+    .number({ message: 'Longitude wajib berupa angka' })
+    .min(-180, 'Longitude tidak valid')
+    .max(180, 'Longitude tidak valid'),
 });
 
 export type InputBuatPesanan = z.infer<typeof skemaBuatPesanan>;
 export type InputUbahStatusPesanan = z.infer<typeof skemaUbahStatusPesanan>;
+export type InputUpdateLokasiKurir = z.infer<typeof skemaUpdateLokasiKurir>;

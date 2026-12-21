@@ -8,16 +8,18 @@ import {
   ErrorValidasi,
 } from '@/lib/errors';
 import { getDaftarBuahAktif } from '@/modules/master/service';
+import { KOORDINAT_KIOS } from './lib/lokasi';
 import { hitungRingkasanPesanan } from './hitung';
 import {
   ambilDaftarPesanan,
   ambilPesananById,
   hapusPesananDb,
+  perbaruiLokasiKurirDb,
   simpanDetailPesanan,
   simpanPesanan,
   ubahStatusPesananDb,
 } from './repository';
-import type { BuatPesananInput, Pesanan, StatusPesanan } from './types';
+import type { BuatPesananInput, InfoLokasiPesanan, Pesanan, StatusPesanan } from './types';
 
 // [AI] prompt: "Fungsi buatPesanan mengambil harga resmi buah aktif dari modul master, menghitung subtotal/biaya antar/total di server, lalu menyimpan pesanan dan detailnya dalam transaksi."
 export async function buatPesanan(idPengguna: number, input: BuatPesananInput): Promise<Pesanan> {
@@ -39,12 +41,18 @@ export async function buatPesanan(idPengguna: number, input: BuatPesananInput): 
   const ringkasan = hitungRingkasanPesanan(itemDenganHarga, input.metodePengiriman);
   const alamatKirim =
     input.metodePengiriman === 'Diantar' ? (input.alamatKirim?.trim() ?? null) : null;
+  const tujuanLat =
+    input.metodePengiriman === 'Diantar' ? (input.tujuanLat ?? null) : null;
+  const tujuanLng =
+    input.metodePengiriman === 'Diantar' ? (input.tujuanLng ?? null) : null;
 
   const idPesananBaru = await jalankanTransaksiDb(async (client) => {
     const { idPesanan } = await simpanPesanan(client, {
       idPengguna,
       metodePengiriman: input.metodePengiriman,
       alamatKirim,
+      tujuanLat,
+      tujuanLng,
       biayaAntar: ringkasan.biayaAntar,
       metodeBayar: input.metodeBayar,
       totalPesanan: ringkasan.totalPesanan,
@@ -109,10 +117,11 @@ export async function detailPesanan(idPesanan: number, sesi: PayloadSesi): Promi
   return pesanan;
 }
 
-// [AI] prompt: "Fungsi ubahStatusPesanan memvalidasi transisi status dan aturan database chk_pesanan_status_antar (Ambil di Kios tidak boleh Sedang Diantar)."
+// [AI] prompt: "Fungsi ubahStatusPesanan memvalidasi transisi status, aturan database, dan menyetel koordinat awal kurir saat pengantaran dimulai."
 export async function ubahStatusPesanan(
   idPesanan: number,
-  statusBaru: StatusPesanan
+  statusBaru: StatusPesanan,
+  koordinatAwal?: { lat?: number | null; lng?: number | null }
 ): Promise<Pesanan> {
   const pesanan = await ambilPesananById(idPesanan);
   if (!pesanan) {
@@ -129,12 +138,62 @@ export async function ubahStatusPesanan(
     );
   }
 
-  await ubahStatusPesananDb(idPesanan, statusBaru);
+  const koordinatKurir =
+    statusBaru === 'Sedang Diantar'
+      ? {
+          lat: koordinatAwal?.lat ?? KOORDINAT_KIOS.lat,
+          lng: koordinatAwal?.lng ?? KOORDINAT_KIOS.lng,
+        }
+      : null;
+
+  await ubahStatusPesananDb(idPesanan, statusBaru, koordinatKurir);
   const terbaru = await ambilPesananById(idPesanan);
   if (!terbaru) {
     throw new ErrorTidakDitemukan('Pesanan tidak ditemukan setelah pembaruan');
   }
   return terbaru;
+}
+
+// [AI] prompt: "Ambil data lokasi live pengantaran untuk Pembeli pemilik pesanan atau Admin/Kasir."
+export async function ambilLokasiPesanan(
+  idPesanan: number,
+  sesi: PayloadSesi
+): Promise<InfoLokasiPesanan> {
+  const pesanan = await detailPesanan(idPesanan, sesi);
+  return {
+    idPesanan: pesanan.idPesanan,
+    statusPesanan: pesanan.statusPesanan,
+    metodePengiriman: pesanan.metodePengiriman,
+    alamatKirim: pesanan.alamatKirim,
+    tujuanLat: pesanan.tujuanLat,
+    tujuanLng: pesanan.tujuanLng,
+    kurirLat: pesanan.kurirLat,
+    kurirLng: pesanan.kurirLng,
+    lokasiDiperbaruiPada: pesanan.lokasiDiperbaruiPada,
+  };
+}
+
+// [AI] prompt: "Perbarui posisi GPS live kurir hanya untuk pesanan Diantar yang berstatus Sedang Diantar."
+export async function perbaruiLokasiKurir(
+  idPesanan: number,
+  lat: number,
+  lng: number
+): Promise<InfoLokasiPesanan> {
+  const pesanan = await ambilPesananById(idPesanan);
+  if (!pesanan) {
+    throw new ErrorTidakDitemukan('Pesanan tidak ditemukan');
+  }
+  if (pesanan.metodePengiriman !== 'Diantar') {
+    throw new ErrorValidasi('Pelacakan lokasi hanya berlaku untuk metode Diantar');
+  }
+  if (pesanan.statusPesanan !== 'Sedang Diantar') {
+    throw new ErrorBentrok('Lokasi kurir hanya dapat diperbarui saat pesanan Sedang Diantar');
+  }
+  const diperbarui = await perbaruiLokasiKurirDb(idPesanan, lat, lng);
+  if (!diperbarui) {
+    throw new ErrorTidakDitemukan('Pesanan tidak ditemukan');
+  }
+  return diperbarui;
 }
 
 // [AI] prompt: "Fungsi batalkanPesanan mengizinkan Pembeli atau Super Admin membatalkan pesanan yang masih berstatus Sedang Disiapkan."

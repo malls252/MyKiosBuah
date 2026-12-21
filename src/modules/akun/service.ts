@@ -148,7 +148,7 @@ export async function ambilProfilPengguna(idPengguna: number): Promise<Pengguna>
   return pengguna;
 }
 
-// [AI] prompt: Fungsi ubahProfilPengguna(idPengguna, input) memperbarui nama, nomor telepon, dan alamat pengguna yang sedang login
+// [AI] prompt: Fungsi ubahProfilPengguna(idPengguna, input) memperbarui nama, nomor telepon, alamat, dan koordinat pengguna yang sedang login
 export async function ubahProfilPengguna(
   idPengguna: number,
   input: UbahProfilInput
@@ -157,5 +157,7 @@ export async function ubahProfilPengguna(
     nama: input.nama,
     noTelepon: input.noTelepon,
     alamat: input.alamat,
+    latitude: input.latitude ?? null,
+    longitude: input.longitude ?? null,
   });
 }

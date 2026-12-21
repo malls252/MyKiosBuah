@@ -7,10 +7,11 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { KartuPanel } from '@/components/ui/CardPanel';
 import { KartuQris } from '@/components/ui/KartuQris';
+import { PetaLokasi } from '@/components/ui/PetaLokasi';
 import { Pill, type PillVariant } from '@/components/ui/Pill';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { TabFilter } from '@/components/ui/TabFilter';
-import type { Pesanan, StatusPesanan } from '@/modules/pesanan/types';
+import type { InfoLokasiPesanan, Pesanan, StatusPesanan } from '@/modules/pesanan/types';
 import styles from './DaftarPesananPembeli.module.css';
 
 function warnaStatus(status: StatusPesanan): PillVariant {
@@ -26,12 +27,69 @@ export function DaftarPesananPembeli() {
   const [galat, setGalat] = useState<string | null>(null);
   const [tabStatus, setTabStatus] = useState('Semua');
   const [terpilih, setTerpilih] = useState<Pesanan | null>(null);
+  const [lokasiLive, setLokasiLive] = useState<InfoLokasiPesanan | null>(null);
   const [membatalkan, setMembatalkan] = useState(false);
   const [galatBatal, setGalatBatal] = useState<string | null>(null);
 
   useEffect(() => {
     void muatPesanan();
   }, []);
+
+  // [AI] prompt: "Polling GET /api/pesanan/[id]/lokasi setiap 4 detik saat pembeli membuka detail pesanan Diantar."
+  const idTerpilih = terpilih?.idPesanan ?? null;
+  const metodeTerpilih = terpilih?.metodePengiriman ?? null;
+  const statusTerpilih = terpilih?.statusPesanan ?? null;
+
+  useEffect(() => {
+    if (!idTerpilih || metodeTerpilih !== 'Diantar') {
+      return;
+    }
+
+    let aktif = true;
+
+    async function ambilLokasi() {
+      try {
+        const res = await fetch(`/api/pesanan/${idTerpilih}/lokasi`);
+        if (!res.ok) return;
+        const json = await res.json().catch(() => null);
+        const data: InfoLokasiPesanan | undefined = json?.data;
+        if (!aktif || !data) return;
+        setLokasiLive(data);
+        setTerpilih((prev) =>
+          prev && prev.idPesanan === data.idPesanan
+            ? {
+                ...prev,
+                statusPesanan: data.statusPesanan,
+                tujuanLat: data.tujuanLat,
+                tujuanLng: data.tujuanLng,
+                kurirLat: data.kurirLat,
+                kurirLng: data.kurirLng,
+                lokasiDiperbaruiPada: data.lokasiDiperbaruiPada,
+              }
+            : prev
+        );
+      } catch {
+        // Abaikan error jaringan sementara saat polling live tracking
+      }
+    }
+
+    void ambilLokasi();
+
+    if (statusTerpilih !== 'Sedang Diantar') {
+      return () => {
+        aktif = false;
+      };
+    }
+
+    const timer = setInterval(() => {
+      void ambilLokasi();
+    }, 4000);
+
+    return () => {
+      aktif = false;
+      clearInterval(timer);
+    };
+  }, [idTerpilih, metodeTerpilih, statusTerpilih]);
 
   async function muatPesanan() {
     setMemuat(true);
@@ -154,11 +212,22 @@ export function DaftarPesananPembeli() {
               <div className={styles.footerKartu}>
                 <span className={styles.totalTeks}>{formatRupiah(p.totalPesanan)}</span>
                 <div className={styles.aksiGroup}>
+                  {p.metodePengiriman === 'Diantar' && p.statusPesanan === 'Sedang Diantar' && (
+                    <Button
+                      title="Lacak Live"
+                      variant="utama"
+                      onClick={() => {
+                        setGalatBatal(null);
+                        setTerpilih(p);
+                      }}
+                    />
+                  )}
                   <Button
                     title="Lihat Detail"
                     variant="sekunder"
                     onClick={() => {
                       setGalatBatal(null);
+                      setLokasiLive(null);
                       setTerpilih(p);
                     }}
                   />
@@ -170,7 +239,10 @@ export function DaftarPesananPembeli() {
 
       <BottomSheet
         isOpen={terpilih !== null}
-        onClose={() => setTerpilih(null)}
+        onClose={() => {
+          setTerpilih(null);
+          setLokasiLive(null);
+        }}
         title={terpilih ? `Detail Pesanan #${terpilih.idPesanan}` : 'Detail Pesanan'}
       >
         {terpilih && (
@@ -208,6 +280,49 @@ export function DaftarPesananPembeli() {
                 <strong>Alamat:</strong> {terpilih.alamatKirim}
               </p>
             )}
+
+            {terpilih.metodePengiriman === 'Diantar' &&
+              (terpilih.statusPesanan === 'Sedang Diantar' ||
+                (lokasiLive?.tujuanLat ?? terpilih.tujuanLat) !== null) && (
+                <div style={{ marginTop: 12, marginBottom: 12 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: 8,
+                    }}
+                  >
+                    <strong style={{ fontSize: 13 }}>Pelacakan Pengiriman Live</strong>
+                    <Pill
+                      variant={
+                        terpilih.statusPesanan === 'Sedang Diantar'
+                          ? 'hijau'
+                          : terpilih.statusPesanan === 'Selesai'
+                            ? 'netral'
+                            : 'kuning'
+                      }
+                    >
+                      {terpilih.statusPesanan === 'Sedang Diantar'
+                        ? 'Live (4 dtk)'
+                        : terpilih.statusPesanan === 'Selesai'
+                          ? 'Sudah Tiba'
+                          : 'Menunggu Kurir'}
+                    </Pill>
+                  </div>
+                  <PetaLokasi
+                    mode="rute-live"
+                    lat={lokasiLive?.tujuanLat ?? terpilih.tujuanLat}
+                    lng={lokasiLive?.tujuanLng ?? terpilih.tujuanLng}
+                    kurirLat={lokasiLive?.kurirLat ?? terpilih.kurirLat}
+                    kurirLng={lokasiLive?.kurirLng ?? terpilih.kurirLng}
+                    lokasiDiperbaruiPada={
+                      lokasiLive?.lokasiDiperbaruiPada ?? terpilih.lokasiDiperbaruiPada
+                    }
+                    alamatTujuan={lokasiLive?.alamatKirim ?? terpilih.alamatKirim}
+                  />
+                </div>
+              )}
 
             {terpilih.metodeBayar === 'QRIS' && terpilih.statusPesanan !== 'Selesai' && (
               <KartuQris

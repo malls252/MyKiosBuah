@@ -7,6 +7,7 @@ import { formatRupiah } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { KartuPanel } from '@/components/ui/CardPanel';
 import { KartuQris } from '@/components/ui/KartuQris';
+import { PetaLokasi } from '@/components/ui/PetaLokasi';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import {
   bacaKeranjang,
@@ -21,13 +22,23 @@ import {
 import type { MetodeBayar, MetodePengiriman } from '@/modules/pesanan/types';
 import styles from './HalamanCheckout.module.css';
 
-// [AI] prompt: "Komponen HalamanCheckout membaca keranjang localStorage, menghitung estimasi, dan mengirim pesanan baru ke server."
-export function HalamanCheckout({ alamatAwal = '' }: { alamatAwal?: string }) {
+// [AI] prompt: "Komponen HalamanCheckout membaca keranjang localStorage, menghitung estimasi, memilih titik lokasi peta GPS, dan mengirim pesanan baru ke server."
+export function HalamanCheckout({
+  alamatAwal = '',
+  latAwal = null,
+  lngAwal = null,
+}: {
+  alamatAwal?: string;
+  latAwal?: number | null;
+  lngAwal?: number | null;
+}) {
   const router = useRouter();
   const [keranjang, setKeranjang] = useState<ItemKeranjang[]>([]);
   const [siap, setSiap] = useState(false);
   const [metodePengiriman, setMetodePengiriman] = useState<MetodePengiriman>('Diantar');
   const [alamatKirim, setAlamatKirim] = useState(alamatAwal);
+  const [tujuanLat, setTujuanLat] = useState<number | null>(latAwal);
+  const [tujuanLng, setTujuanLng] = useState<number | null>(lngAwal);
   const [metodeBayar, setMetodeBayar] = useState<MetodeBayar>('Tunai');
   const [mengirim, setMengirim] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
@@ -98,6 +109,8 @@ export function HalamanCheckout({ alamatAwal = '' }: { alamatAwal?: string }) {
           item: keranjang.map((i) => ({ idBuah: i.idBuah, beratKg: i.beratKg })),
           metodePengiriman,
           alamatKirim: metodePengiriman === 'Diantar' ? alamatKirim.trim() : undefined,
+          tujuanLat: metodePengiriman === 'Diantar' ? tujuanLat : null,
+          tujuanLng: metodePengiriman === 'Diantar' ? tujuanLng : null,
           metodeBayar,
         }),
       });
@@ -240,6 +253,21 @@ export function HalamanCheckout({ alamatAwal = '' }: { alamatAwal?: string }) {
               value={alamatKirim}
               onChange={(e) => setAlamatKirim(e.target.value)}
             />
+            <div style={{ marginTop: 10 }}>
+              <PetaLokasi
+                mode="pilih"
+                lat={tujuanLat}
+                lng={tujuanLng}
+                alamatTujuan={alamatKirim}
+                onPilihLokasi={(latBaru, lngBaru, alamatTerdeteksi) => {
+                  setTujuanLat(latBaru);
+                  setTujuanLng(lngBaru);
+                  if (alamatTerdeteksi && alamatKirim.trim().length < 10) {
+                    setAlamatKirim(alamatTerdeteksi);
+                  }
+                }}
+              />
+            </div>
           </div>
         )}
       </KartuPanel>

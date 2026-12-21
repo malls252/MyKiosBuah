@@ -47,6 +47,20 @@ const skemaAlamat = z
   .nullable()
   .transform((val) => (val === '' ? null : val ?? null));
 
+const skemaLatitude = z
+  .number({ message: 'Latitude harus berupa angka' })
+  .min(-90, 'Latitude tidak valid')
+  .max(90, 'Latitude tidak valid')
+  .optional()
+  .nullable();
+
+const skemaLongitude = z
+  .number({ message: 'Longitude harus berupa angka' })
+  .min(-180, 'Longitude tidak valid')
+  .max(180, 'Longitude tidak valid')
+  .optional()
+  .nullable();
+
 // [AI] prompt: Skema validasi login (email format email/trim/huruf kecil/maks 100 dan password maks 72)
 export const skemaLogin = z.object({
   email: skemaEmail,
@@ -81,11 +95,13 @@ export const skemaUbahAkunKasir = z.object({
   password: skemaPasswordRegistrasi.optional(),
 });
 
-// [AI] prompt: Skema validasi perubahan profil pengguna (nama wajib, noTelepon dan alamat opsional)
+// [AI] prompt: Skema validasi perubahan profil pengguna (nama wajib, noTelepon, alamat, dan koordinat lokasi opsional)
 export const skemaUbahProfil = z.object({
   nama: skemaNama,
   noTelepon: skemaNoTelepon,
   alamat: skemaAlamat,
+  latitude: skemaLatitude,
+  longitude: skemaLongitude,
 });
 
 // [AI] prompt: Skema validasi perubahan status aktif akun pengguna

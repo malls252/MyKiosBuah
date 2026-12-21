@@ -7,7 +7,16 @@ import {
   hitungRingkasanPesanan,
   hitungSubtotalItemPesanan,
 } from '@/modules/pesanan/hitung';
-import { skemaBuatPesanan, skemaUbahStatusPesanan } from '@/modules/pesanan/schema';
+import {
+  skemaBuatPesanan,
+  skemaUbahStatusPesanan,
+  skemaUpdateLokasiKurir,
+} from '@/modules/pesanan/schema';
+import {
+  KOORDINAT_KIOS,
+  estimasiMenitAntar,
+  hitungJarakKm,
+} from '@/modules/pesanan/lib/lokasi';
 
 describe('Perhitungan Pesanan Online (hitung.ts)', () => {
   it('menghitung subtotal item dengan benar termasuk pecahan floating point', () => {
@@ -95,5 +104,47 @@ describe('Validasi Skema Pesanan (schema.ts)', () => {
   it('memvalidasi status pesanan pada skemaUbahStatusPesanan', () => {
     expect(skemaUbahStatusPesanan.safeParse({ statusPesanan: 'Sedang Diantar' }).success).toBe(true);
     expect(skemaUbahStatusPesanan.safeParse({ statusPesanan: 'Dibatalkan' }).success).toBe(false);
+  });
+
+  it('menerima koordinat tujuanLat/tujuanLng dan validasi lokasi kurir live', () => {
+    const okOrder = skemaBuatPesanan.safeParse({
+      item: [{ idBuah: 1, beratKg: 1.5 }],
+      metodePengiriman: 'Diantar',
+      alamatKirim: 'Jl. Panglima Sudirman No. 21, Kota Pasuruan',
+      tujuanLat: -7.651,
+      tujuanLng: 112.912,
+      metodeBayar: 'Tunai',
+    });
+    expect(okOrder.success).toBe(true);
+
+    const invalidLat = skemaBuatPesanan.safeParse({
+      item: [{ idBuah: 1, beratKg: 1 }],
+      metodePengiriman: 'Diantar',
+      alamatKirim: 'Jl. Panglima Sudirman No. 21, Kota Pasuruan',
+      tujuanLat: 120,
+      tujuanLng: 112.9,
+      metodeBayar: 'Tunai',
+    });
+    expect(invalidLat.success).toBe(false);
+
+    expect(skemaUpdateLokasiKurir.safeParse({ lat: -7.648, lng: 112.909 }).success).toBe(true);
+    expect(skemaUpdateLokasiKurir.safeParse({ lat: -95, lng: 112.909 }).success).toBe(false);
+    expect(skemaUpdateLokasiKurir.safeParse({ lat: -7.648, lng: 200 }).success).toBe(false);
+  });
+});
+
+describe('Kalkulasi Jarak & Estimasi Lokasi Pengantaran (lokasi.ts)', () => {
+  it('menghitung jarak 0 km untuk titik yang sama dengan estimasi minimum 2 menit', () => {
+    const jarak = hitungJarakKm(KOORDINAT_KIOS, KOORDINAT_KIOS);
+    expect(jarak).toBe(0);
+    expect(estimasiMenitAntar(jarak)).toBe(2);
+  });
+
+  it('menghitung jarak dan estimasi waktu tempuh yang wajar di Pasuruan', () => {
+    const tujuan = { lat: -7.672, lng: 112.921 };
+    const jarak = hitungJarakKm(KOORDINAT_KIOS, tujuan);
+    expect(jarak).toBeGreaterThan(2);
+    expect(jarak).toBeLessThan(6);
+    expect(estimasiMenitAntar(jarak)).toBeGreaterThanOrEqual(7);
   });
 });
