@@ -1,7 +1,7 @@
 // [AI] prompt: "Buat PetaLokasiClient.tsx menggunakan Leaflet + OpenStreetMap + OSRM routing untuk memilih titik lokasi GPS akurat pembeli dan memantau rute/posisi live kurir."
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -23,6 +23,7 @@ export interface PetaLokasiProps {
   onPilihLokasi?: (lat: number, lng: number, alamatTerdeteksi?: string) => void;
   onPerbaruiKurir?: (lat: number, lng: number) => void;
   izinkanKlikPetaKurir?: boolean;
+  sembunyikanTombolGpsKurir?: boolean;
 }
 
 function buatIkonPin(kelas: string, simbol: string, judul: string): L.DivIcon {
@@ -44,6 +45,7 @@ export function PetaLokasiClient({
   onPilihLokasi,
   onPerbaruiKurir,
   izinkanKlikPetaKurir = false,
+  sembunyikanTombolGpsKurir = false,
 }: PetaLokasiProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -54,6 +56,8 @@ export function PetaLokasiClient({
 
   const [mencariGps, setMencariGps] = useState(false);
   const [galatGps, setGalatGps] = useState<string | null>(null);
+  const [kataCari, setKataCari] = useState('');
+  const [sedangCariAlamat, setSedangCariAlamat] = useState(false);
   const [jarakRuteKm, setJarakRuteKm] = useState<number | null>(null);
   const [etaMenit, setEtaMenit] = useState<number | null>(null);
 
@@ -93,6 +97,24 @@ export function PetaLokasiClient({
   }, []);
 
   // Kelola marker & klik peta untuk mode 'pilih'
+  const terapkanPinDenganAlamat = useCallback(
+    async (latBaru: number, lngBaru: number) => {
+      onPilihLokasi?.(latBaru, lngBaru);
+      try {
+        const resp = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latBaru}&lon=${lngBaru}&accept-language=id`
+        );
+        const geo = await resp.json().catch(() => null);
+        if (geo?.display_name) {
+          onPilihLokasi?.(latBaru, lngBaru, String(geo.display_name).slice(0, 250));
+        }
+      } catch {
+        // Abaikan bila reverse geocoding gagal
+      }
+    },
+    [onPilihLokasi]
+  );
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -106,10 +128,9 @@ export function PetaLokasiClient({
 
         marker.on('dragend', () => {
           const pos = marker.getLatLng();
-          onPilihLokasi?.(
-            Math.round(pos.lat * 1000000) / 1000000,
-            Math.round(pos.lng * 1000000) / 1000000
-          );
+          const latBaru = Math.round(pos.lat * 1000000) / 1000000;
+          const lngBaru = Math.round(pos.lng * 1000000) / 1000000;
+          void terapkanPinDenganAlamat(latBaru, lngBaru);
         });
         markerTujuanRef.current = marker;
       } else {
@@ -120,7 +141,7 @@ export function PetaLokasiClient({
         const latBaru = Math.round(e.latlng.lat * 1000000) / 1000000;
         const lngBaru = Math.round(e.latlng.lng * 1000000) / 1000000;
         markerTujuanRef.current?.setLatLng([latBaru, lngBaru]);
-        onPilihLokasi?.(latBaru, lngBaru);
+        void terapkanPinDenganAlamat(latBaru, lngBaru);
       };
 
       map.on('click', tanganiKlik);
@@ -176,6 +197,7 @@ export function PetaLokasiClient({
     posisiKurir.lat,
     posisiKurir.lng,
     onPilihLokasi,
+    terapkanPinDenganAlamat,
     onPerbaruiKurir,
     izinkanKlikPetaKurir,
   ]);
@@ -255,6 +277,47 @@ export function PetaLokasiClient({
     };
   }, [mode, latTujuan, lngTujuan, kurirLatSekarang, kurirLngSekarang]);
 
+  // [AI] prompt: "Cari alamat/nama jalan via Nominatim dan pusatkan peta ke hasil pertama."
+  async function cariAlamatDiPeta() {
+    const q = kataCari.trim();
+    if (q.length < 3) {
+      setGalatGps('Masukkan minimal 3 huruf nama jalan, perumahan, atau patokan.');
+      return;
+    }
+    setGalatGps(null);
+    setSedangCariAlamat(true);
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&countrycodes=id&limit=1&accept-language=id`;
+      const resp = await fetch(url);
+      const list = await resp.json().catch(() => null);
+      const hasil = Array.isArray(list) ? list[0] : null;
+      if (!hasil?.lat || !hasil?.lon) {
+        setGalatGps('Lokasi tidak ditemukan. Coba kata kunci jalan/kota yang lebih umum.');
+        return;
+      }
+      const latBaru = Math.round(Number(hasil.lat) * 1000000) / 1000000;
+      const lngBaru = Math.round(Number(hasil.lon) * 1000000) / 1000000;
+      mapRef.current?.flyTo([latBaru, lngBaru], 17, { duration: 0.8 });
+      markerTujuanRef.current?.setLatLng([latBaru, lngBaru]);
+      onPilihLokasi?.(
+        latBaru,
+        lngBaru,
+        hasil.display_name ? String(hasil.display_name).slice(0, 250) : undefined
+      );
+    } catch {
+      setGalatGps('Gagal mencari lokasi. Anda dapat menggeser pin secara manual di peta.');
+    } finally {
+      setSedangCariAlamat(false);
+    }
+  }
+
+  function pusatkanKeKios() {
+    setGalatGps(null);
+    mapRef.current?.flyTo([KOORDINAT_KIOS.lat, KOORDINAT_KIOS.lng], 15, { duration: 0.7 });
+    markerTujuanRef.current?.setLatLng([KOORDINAT_KIOS.lat, KOORDINAT_KIOS.lng]);
+    onPilihLokasi?.(KOORDINAT_KIOS.lat, KOORDINAT_KIOS.lng);
+  }
+
   async function deteksiLokasiSaya() {
     setGalatGps(null);
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -317,20 +380,49 @@ export function PetaLokasiClient({
   return (
     <div className={styles.wadah}>
       {mode === 'pilih' ? (
-        <div className={styles.toolbar}>
-          <button
-            type="button"
-            className={styles.btnGps}
-            onClick={() => void deteksiLokasiSaya()}
-            disabled={mencariGps}
-          >
-            <span>📍</span>
-            <span>{mencariGps ? 'Mendeteksi GPS...' : 'Gunakan Lokasi Saya Saat Ini'}</span>
-          </button>
-        </div>
+        <>
+          <div className={styles.toolbar}>
+            <button
+              type="button"
+              className={styles.btnGps}
+              onClick={() => void deteksiLokasiSaya()}
+              disabled={mencariGps}
+            >
+              <span>📍</span>
+              <span>{mencariGps ? 'Mendeteksi GPS...' : 'Gunakan Lokasi Saya Saat Ini'}</span>
+            </button>
+            <button type="button" className={styles.btnMaps} onClick={pusatkanKeKios}>
+              🏪 Pasuruan
+            </button>
+          </div>
+          <div className={styles.cariBar}>
+            <input
+              type="text"
+              className={styles.cariInput}
+              placeholder="Cari jalan / kelurahan (mis. Alun-alun Pasuruan)..."
+              value={kataCari}
+              onChange={(e) => setKataCari(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void cariAlamatDiPeta();
+                }
+              }}
+              disabled={sedangCariAlamat}
+            />
+            <button
+              type="button"
+              className={styles.btnCari}
+              onClick={() => void cariAlamatDiPeta()}
+              disabled={sedangCariAlamat}
+            >
+              {sedangCariAlamat ? 'Cari...' : 'Cari'}
+            </button>
+          </div>
+        </>
       ) : (
         <div className={styles.toolbar}>
-          {onPerbaruiKurir && (
+          {onPerbaruiKurir && !sembunyikanTombolGpsKurir && (
             <button
               type="button"
               className={styles.btnGps}
@@ -346,8 +438,9 @@ export function PetaLokasiClient({
             target="_blank"
             rel="noopener noreferrer"
             className={styles.btnMaps}
+            style={{ width: sembunyikanTombolGpsKurir ? '100%' : undefined }}
           >
-            Buka Google Maps
+            Buka Navigasi Google Maps
           </a>
         </div>
       )}
@@ -361,15 +454,21 @@ export function PetaLokasiClient({
 
       {mode === 'pilih' ? (
         <>
-          <div className={styles.infoBaris}>
+          <div
+            className={`${styles.infoBaris} ${
+              lat !== null && lat !== undefined && lng !== null && lng !== undefined
+                ? styles.infoSiap
+                : styles.infoPeringatan
+            }`}
+          >
             <span>
               {lat !== null && lat !== undefined && lng !== null && lng !== undefined
-                ? `Titik Akurat: ${lat.toFixed(5)}, ${lng.toFixed(5)}`
-                : 'Belum ada titik tersimpan (default area Kios Pasuruan)'}
+                ? `✅ Titik antar siap (${lat.toFixed(5)}, ${lng.toFixed(5)})`
+                : '⚠️ Pin lokasi belum ditandai (klik GPS, cari jalan, atau ketuk peta)'}
             </span>
           </div>
           <p className={styles.catatanKecil}>
-            Ketuk tombol hijau di atas untuk menuju titik GPS Anda otomatis, atau geser pin merah pada peta.
+            Ketuk tombol hijau untuk GPS otomatis, cari nama jalan, atau seret pin merah 📍 langsung di peta.
           </p>
         </>
       ) : (

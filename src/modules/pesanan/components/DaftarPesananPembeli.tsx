@@ -218,6 +218,7 @@ export function DaftarPesananPembeli() {
                       variant="utama"
                       onClick={() => {
                         setGalatBatal(null);
+                        setLokasiLive(null);
                         setTerpilih(p);
                       }}
                     />
@@ -245,113 +246,164 @@ export function DaftarPesananPembeli() {
         }}
         title={terpilih ? `Detail Pesanan #${terpilih.idPesanan}` : 'Detail Pesanan'}
       >
-        {terpilih && (
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-              <Pill variant={warnaStatus(terpilih.statusPesanan)}>
-                {terpilih.statusPesanan}
-              </Pill>
-              <span className={styles.tanggal}>
-                {formatTanggalWaktu(terpilih.tanggalPesanan)}
-              </span>
-            </div>
+        {terpilih && (() => {
+          const tampilkanPetaLive =
+            terpilih.metodePengiriman === 'Diantar' &&
+            (terpilih.statusPesanan === 'Sedang Diantar' ||
+              (lokasiLive?.tujuanLat ?? terpilih.tujuanLat) !== null);
 
-            {terpilih.item.map((item) => (
-              <div key={item.idDetailPesanan} className={styles.detailBaris}>
-                <span>
-                  {item.namaBuah} ({item.beratKg.toLocaleString('id-ID')} {item.simbolSatuan} &times;{' '}
-                  {formatRupiah(item.hargaSatuan)})
-                </span>
-                <strong>{formatRupiah(item.subtotal)}</strong>
+          const blokPetaLive = tampilkanPetaLive ? (
+            <div style={{ marginTop: 10, marginBottom: 12 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: 8,
+                }}
+              >
+                <strong style={{ fontSize: 13 }}>Pelacakan Pengiriman Live</strong>
+                <Pill
+                  variant={
+                    terpilih.statusPesanan === 'Sedang Diantar'
+                      ? 'hijau'
+                      : terpilih.statusPesanan === 'Selesai'
+                        ? 'netral'
+                        : 'kuning'
+                  }
+                >
+                  {terpilih.statusPesanan === 'Sedang Diantar'
+                    ? 'Live (4 dtk)'
+                    : terpilih.statusPesanan === 'Selesai'
+                      ? 'Sudah Tiba'
+                      : 'Menunggu Kurir'}
+                </Pill>
               </div>
-            ))}
-
-            <div className={styles.detailBaris}>
-              <span>Biaya Antar ({terpilih.metodePengiriman})</span>
-              <span>{formatRupiah(terpilih.biayaAntar)}</span>
+              <PetaLokasi
+                mode="rute-live"
+                lat={lokasiLive?.tujuanLat ?? terpilih.tujuanLat}
+                lng={lokasiLive?.tujuanLng ?? terpilih.tujuanLng}
+                kurirLat={lokasiLive?.kurirLat ?? terpilih.kurirLat}
+                kurirLng={lokasiLive?.kurirLng ?? terpilih.kurirLng}
+                lokasiDiperbaruiPada={
+                  lokasiLive?.lokasiDiperbaruiPada ?? terpilih.lokasiDiperbaruiPada
+                }
+                alamatTujuan={lokasiLive?.alamatKirim ?? terpilih.alamatKirim}
+              />
             </div>
-            <div className={styles.detailBaris} style={{ borderBottom: 'none', fontWeight: 700 }}>
-              <span>Total Pesanan ({terpilih.metodeBayar})</span>
-              <span>{formatRupiah(terpilih.totalPesanan)}</span>
-            </div>
+          ) : null;
 
-            {terpilih.alamatKirim && (
-              <p className={styles.ringkasanItem}>
-                <strong>Alamat:</strong> {terpilih.alamatKirim}
-              </p>
-            )}
+          const tahapAktif =
+            terpilih.statusPesanan === 'Selesai'
+              ? 3
+              : terpilih.statusPesanan === 'Sedang Diantar'
+                ? 2
+                : 1;
 
-            {terpilih.metodePengiriman === 'Diantar' &&
-              (terpilih.statusPesanan === 'Sedang Diantar' ||
-                (lokasiLive?.tujuanLat ?? terpilih.tujuanLat) !== null) && (
-                <div style={{ marginTop: 12, marginBottom: 12 }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      marginBottom: 8,
-                    }}
-                  >
-                    <strong style={{ fontSize: 13 }}>Pelacakan Pengiriman Live</strong>
-                    <Pill
-                      variant={
-                        terpilih.statusPesanan === 'Sedang Diantar'
-                          ? 'hijau'
-                          : terpilih.statusPesanan === 'Selesai'
-                            ? 'netral'
-                            : 'kuning'
-                      }
-                    >
-                      {terpilih.statusPesanan === 'Sedang Diantar'
-                        ? 'Live (4 dtk)'
-                        : terpilih.statusPesanan === 'Selesai'
-                          ? 'Sudah Tiba'
-                          : 'Menunggu Kurir'}
-                    </Pill>
-                  </div>
-                  <PetaLokasi
-                    mode="rute-live"
-                    lat={lokasiLive?.tujuanLat ?? terpilih.tujuanLat}
-                    lng={lokasiLive?.tujuanLng ?? terpilih.tujuanLng}
-                    kurirLat={lokasiLive?.kurirLat ?? terpilih.kurirLat}
-                    kurirLng={lokasiLive?.kurirLng ?? terpilih.kurirLng}
-                    lokasiDiperbaruiPada={
-                      lokasiLive?.lokasiDiperbaruiPada ?? terpilih.lokasiDiperbaruiPada
-                    }
-                    alamatTujuan={lokasiLive?.alamatKirim ?? terpilih.alamatKirim}
-                  />
+          return (
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
+                <Pill variant={warnaStatus(terpilih.statusPesanan)}>
+                  {terpilih.statusPesanan}
+                </Pill>
+                <span className={styles.tanggal}>
+                  {formatTanggalWaktu(terpilih.tanggalPesanan)}
+                </span>
+              </div>
+
+              {terpilih.metodePengiriman === 'Diantar' && (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, 1fr)',
+                    gap: 6,
+                    marginBottom: 10,
+                    fontSize: 11.5,
+                    textAlign: 'center',
+                  }}
+                >
+                  {['1. Disiapkan', '2. Diantar', '3. Tiba'].map((labelTahap, idx) => {
+                    const aktif = idx + 1 <= tahapAktif;
+                    return (
+                      <div
+                        key={labelTahap}
+                        style={{
+                          padding: '6px 4px',
+                          borderRadius: 8,
+                          fontWeight: 700,
+                          background: aktif ? '#ecfdf5' : '#f4f7f4',
+                          color: aktif ? '#065f46' : '#737b73',
+                          border: aktif ? '1px solid #a7f3d0' : '1px solid #e2e6e2',
+                        }}
+                      >
+                        {labelTahap}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
-            {terpilih.metodeBayar === 'QRIS' && terpilih.statusPesanan !== 'Selesai' && (
-              <KartuQris
-                nominal={terpilih.totalPesanan}
-                catatan="Jika belum melakukan pembayaran, silakan pindai QRIS Mansur Buah di atas sesuai nominal pesanan."
-              />
-            )}
+              {terpilih.statusPesanan === 'Sedang Diantar' && blokPetaLive}
 
-            {galatBatal && <div className={styles.errorBox}>{galatBatal}</div>}
+              {terpilih.item.map((item) => (
+                <div key={item.idDetailPesanan} className={styles.detailBaris}>
+                  <span>
+                    {item.namaBuah} ({item.beratKg.toLocaleString('id-ID')} {item.simbolSatuan} &times;{' '}
+                    {formatRupiah(item.hargaSatuan)})
+                  </span>
+                  <strong>{formatRupiah(item.subtotal)}</strong>
+                </div>
+              ))}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
-              {terpilih.statusPesanan === 'Sedang Disiapkan' && (
-                <Button
-                  title={membatalkan ? 'Membatalkan...' : 'Batalkan Pesanan'}
-                  variant="bahaya"
-                  fullWidth
-                  loading={membatalkan}
-                  onClick={() => void konfirmasiBatalkan(terpilih.idPesanan)}
+              <div className={styles.detailBaris}>
+                <span>Biaya Antar ({terpilih.metodePengiriman})</span>
+                <span>{formatRupiah(terpilih.biayaAntar)}</span>
+              </div>
+              <div className={styles.detailBaris} style={{ borderBottom: 'none', fontWeight: 700 }}>
+                <span>Total Pesanan ({terpilih.metodeBayar})</span>
+                <span>{formatRupiah(terpilih.totalPesanan)}</span>
+              </div>
+
+              {terpilih.alamatKirim && (
+                <p className={styles.ringkasanItem}>
+                  <strong>Alamat:</strong> {terpilih.alamatKirim}
+                </p>
+              )}
+
+              {terpilih.statusPesanan !== 'Sedang Diantar' && blokPetaLive}
+
+              {terpilih.metodeBayar === 'QRIS' && terpilih.statusPesanan !== 'Selesai' && (
+                <KartuQris
+                  nominal={terpilih.totalPesanan}
+                  catatan="Jika belum melakukan pembayaran, silakan pindai QRIS Mansur Buah di atas sesuai nominal pesanan."
                 />
               )}
-              <Button
-                title="Tutup"
-                variant="sekunder"
-                fullWidth
-                onClick={() => setTerpilih(null)}
-              />
+
+              {galatBatal && <div className={styles.errorBox}>{galatBatal}</div>}
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
+                {terpilih.statusPesanan === 'Sedang Disiapkan' && (
+                  <Button
+                    title={membatalkan ? 'Membatalkan...' : 'Batalkan Pesanan'}
+                    variant="bahaya"
+                    fullWidth
+                    loading={membatalkan}
+                    onClick={() => void konfirmasiBatalkan(terpilih.idPesanan)}
+                  />
+                )}
+                <Button
+                  title="Tutup"
+                  variant="sekunder"
+                  fullWidth
+                  onClick={() => {
+                    setTerpilih(null);
+                    setLokasiLive(null);
+                  }}
+                />
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </BottomSheet>
     </div>
   );
