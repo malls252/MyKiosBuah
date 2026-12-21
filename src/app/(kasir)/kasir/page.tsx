@@ -7,6 +7,7 @@ import { CardPanel } from "@/components/ui/CardPanel";
 import { Button } from "@/components/ui/Button";
 import { InfoPanel } from "@/components/ui/InfoPanel";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { KartuQris } from "@/components/ui/KartuQris";
 import { BuahAktif, Struk } from "@/modules/transaksi/types";
 import { StrukTransaksi } from "@/modules/transaksi/components/StrukTransaksi";
 import styles from "./page.module.css";
@@ -591,10 +592,10 @@ export default function HalamanKasir() {
               </div>
             </>
           ) : (
-            <p className={styles.teksKosong}>
-              Pembayaran QRIS tidak memerlukan uang diterima. Pastikan pembeli sudah menyelesaikan
-              pembayaran sebelum memproses transaksi.
-            </p>
+            <KartuQris
+              nominal={totalBayar}
+              catatan="Tunjukkan QRIS Mansur Buah di atas kepada pembeli untuk dipindai, lalu tekan Proses Transaksi setelah pembayaran diterima."
+            />
           )}
         </CardPanel>
 
