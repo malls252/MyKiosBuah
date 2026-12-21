@@ -12,6 +12,7 @@ import styles from './FormLogin.module.css';
 export const FormLogin: React.FC = () => {
   const searchParams = useSearchParams();
   const pesanSuksesRegistrasi = searchParams.get('sukses') === '1';
+  const pesanSuksesReset = searchParams.get('reset') === '1';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -69,6 +70,12 @@ export const FormLogin: React.FC = () => {
           </div>
         )}
 
+        {pesanSuksesReset && (
+          <div className={styles.panelSukses} role="status">
+            Password berhasil diperbarui! Silakan masuk dengan password baru Anda.
+          </div>
+        )}
+
         <div className={styles.kelompokInput}>
           <label htmlFor="login-email" className={styles.label}>
             Email
@@ -87,9 +94,14 @@ export const FormLogin: React.FC = () => {
         </div>
 
         <div className={styles.kelompokInput}>
-          <label htmlFor="login-password" className={styles.label}>
-            Password
-          </label>
+          <div className={styles.barisLabel}>
+            <label htmlFor="login-password" className={styles.label}>
+              Password
+            </label>
+            <Link href="/lupa-password" className={styles.tautanLupa}>
+              Lupa password?
+            </Link>
+          </div>
           <div className={styles.inputWrapper}>
             <input
               id="login-password"

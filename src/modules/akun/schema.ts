@@ -109,6 +109,36 @@ export const skemaSetAktif = z.object({
   aktif: z.boolean({ message: 'Status aktif wajib diisi' }),
 });
 
+// [AI] prompt: Fungsi normalisasi nomor telepon ke awalan 0 agar 08xx, 628xx, dan +628xx konsisten saat pencocokan
+export function normalisasiNoTelepon(nilai: string): string {
+  const digit = nilai.replace(/\D/g, '');
+  if (digit.startsWith('62')) {
+    return `0${digit.slice(2)}`;
+  }
+  return digit;
+}
+
+// [AI] prompt: Skema validasi permintaan lupa password berdasarkan email dan nomor HP terdaftar
+export const skemaLupaPassword = z.object({
+  email: skemaEmail,
+  noTelepon: z
+    .string({ message: 'Nomor HP terdaftar wajib diisi' })
+    .trim()
+    .min(8, 'Nomor HP minimal 8 digit')
+    .max(20, 'Nomor HP maksimal 20 digit')
+    .refine((val) => /^\+?[0-9\s-]{8,20}$/.test(val), 'Format nomor HP tidak valid'),
+});
+
+// [AI] prompt: Skema validasi penyelesaian reset password memakai token satu kali pakai dan password baru yang kuat
+export const skemaResetPassword = z.object({
+  token: z
+    .string({ message: 'Token reset password wajib diisi' })
+    .trim()
+    .min(32, 'Token reset password tidak valid')
+    .max(128, 'Token reset password tidak valid'),
+  passwordBaru: skemaPasswordRegistrasi,
+});
+
 // [AI] prompt: Tipe TypeScript hasil inferensi skema Zod untuk digunakan di service dan handler
 export type LoginInput = z.infer<typeof skemaLogin>;
 export type RegistrasiInput = z.infer<typeof skemaRegistrasi>;
@@ -116,3 +146,5 @@ export type BuatAkunKasirInput = z.infer<typeof skemaBuatAkunKasir>;
 export type UbahAkunKasirInput = z.infer<typeof skemaUbahAkunKasir>;
 export type UbahProfilInput = z.infer<typeof skemaUbahProfil>;
 export type SetAktifInput = z.infer<typeof skemaSetAktif>;
+export type LupaPasswordInput = z.infer<typeof skemaLupaPassword>;
+export type ResetPasswordInput = z.infer<typeof skemaResetPassword>;

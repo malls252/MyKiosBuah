@@ -1,7 +1,7 @@
 // [AI] prompt: Import dependensi pool database, error khusus aplikasi, dan tipe data pengguna
 import type { PoolClient } from 'pg';
-import { query } from '../../lib/db';
-import { ErrorBentrok, ErrorTidakDitemukan } from '../../lib/errors';
+import { jalankanTransaksiDb, query } from '../../lib/db';
+import { ErrorBentrok, ErrorTidakDitemukan, ErrorValidasi } from '../../lib/errors';
 import type { Pengguna, PenggunaDenganHash, PeranPengguna } from './types';
 
 // [AI] prompt: Fungsi pembantu untuk memetakan baris database snake_case menjadi objek Pengguna (camelCase tanpa passwordHash)
@@ -219,4 +219,60 @@ export async function ubahProfilPengguna(
   }
 
   return petakanKePengguna(hasil.rows[0]);
+}
+
+// [AI] prompt: "Simpan hash token reset password baru secara transaksional sambil menonaktifkan token lama yang belum terpakai."
+export async function simpanTokenResetPassword(
+  idPengguna: number,
+  tokenHash: string,
+  kedaluwarsaMenit = 15
+): Promise<void> {
+  await jalankanTransaksiDb(async (client) => {
+    await client.query(
+      `UPDATE reset_password_token
+       SET sudah_dipakai = TRUE
+       WHERE id_pengguna = $1 AND sudah_dipakai = FALSE`,
+      [idPengguna]
+    );
+
+    await client.query(
+      `INSERT INTO reset_password_token (id_pengguna, token_hash, kedaluwarsa_pada)
+       VALUES ($1, $2, NOW() + make_interval(mins => $3))`,
+      [idPengguna, tokenHash, kedaluwarsaMenit]
+    );
+  });
+}
+
+// [AI] prompt: "Verifikasi token reset password secara atomik (sekali pakai dan belum kedaluwarsa) lalu perbarui password_hash pengguna."
+export async function pakaiTokenDanResetPassword(
+  tokenHash: string,
+  passwordHashBaru: string
+): Promise<void> {
+  await jalankanTransaksiDb(async (client) => {
+    const hasilToken = await client.query<{ id_pengguna: number }>(
+      `UPDATE reset_password_token
+       SET sudah_dipakai = TRUE
+       WHERE token_hash = $1
+         AND sudah_dipakai = FALSE
+         AND kedaluwarsa_pada > NOW()
+       RETURNING id_pengguna`,
+      [tokenHash]
+    );
+
+    if (hasilToken.rows.length === 0) {
+      throw new ErrorValidasi('Token reset password tidak valid atau sudah kedaluwarsa');
+    }
+
+    const idPengguna = hasilToken.rows[0].id_pengguna;
+    const hasilPengguna = await client.query(
+      `UPDATE pengguna
+       SET password_hash = $2
+       WHERE id_pengguna = $1 AND aktif = TRUE`,
+      [idPengguna, passwordHashBaru]
+    );
+
+    if (hasilPengguna.rowCount === 0) {
+      throw new ErrorValidasi('Akun pengguna tidak aktif atau tidak ditemukan');
+    }
+  });
 }

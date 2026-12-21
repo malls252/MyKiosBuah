@@ -84,6 +84,39 @@
   line-height: 1.4;
 }
 
+.barisLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tautanLupa {
+  font-size: var(--font-size-sm, 13px);
+  color: var(--color-primary-green, #3f7d4a);
+  font-weight: var(--font-weight-semibold, 600);
+  text-decoration: none;
+}
+
+.tautanLupa:hover {
+  text-decoration: underline;
+}
+
+.subjudulInfo {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-text-secondary, #5a655a);
+}
+
+.catatanBantuan {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #737b73);
+  text-align: center;
+}
+
 .footerForm {
   margin-top: var(--space-2, 8px);
   text-align: center;
