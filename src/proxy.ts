@@ -25,8 +25,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const token = request.cookies.get(NAMA_COOKIE_SESI)?.value;
   const sesi = token ? await verifikasiToken(token) : null;
 
-  // 1. Rute otentikasi publik: cegah pengguna yang sudah login mengakses /login, /registrasi, atau /lupa-password
-  const ruteHalamanAuth = ['/login', '/registrasi', '/lupa-password'];
+  // 1. Rute otentikasi publik: cegah pengguna yang sudah login mengakses /login, /registrasi, /lupa-password, atau /reset-password
+  const ruteHalamanAuth = ['/login', '/registrasi', '/lupa-password', '/reset-password'];
   if (ruteHalamanAuth.includes(pathname)) {
     if (sesi) {
       return NextResponse.redirect(new URL(dapatkanRuteBeranda(sesi.peran), request.url));

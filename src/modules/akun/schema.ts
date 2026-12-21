@@ -118,15 +118,9 @@ export function normalisasiNoTelepon(nilai: string): string {
   return digit;
 }
 
-// [AI] prompt: Skema validasi permintaan lupa password berdasarkan email dan nomor HP terdaftar
+// [AI] prompt: Skema validasi permintaan lupa password berbasis email (tautan reset dikirim ke email pengguna)
 export const skemaLupaPassword = z.object({
   email: skemaEmail,
-  noTelepon: z
-    .string({ message: 'Nomor HP terdaftar wajib diisi' })
-    .trim()
-    .min(8, 'Nomor HP minimal 8 digit')
-    .max(20, 'Nomor HP maksimal 20 digit')
-    .refine((val) => /^\+?[0-9\s-]{8,20}$/.test(val), 'Format nomor HP tidak valid'),
 });
 
 // [AI] prompt: Skema validasi penyelesaian reset password memakai token satu kali pakai dan password baru yang kuat
