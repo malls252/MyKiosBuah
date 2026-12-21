@@ -1,7 +1,7 @@
-// [AI] prompt: "Buat FormResetPassword.tsx untuk memproses pergantian password baru saat pengguna membuka tautan ?token=... dari email."
+// [AI] prompt: "Buat FormResetPassword.tsx yang dibuka dari tautan email (/reset-password?token=...) untuk mengisi dan menyimpan kata sandi baru."
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { KartuPanel } from '@/components/ui/CardPanel';
@@ -11,10 +11,7 @@ import styles from './FormLogin.module.css';
 export const FormResetPassword: React.FC = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams.get('token') || '';
-
-  const [sedangCekToken, setSedangCekToken] = useState(true);
-  const [tokenValid, setTokenValid] = useState(false);
+  const token = searchParams.get('token')?.trim() || '';
 
   const [passwordBaru, setPasswordBaru] = useState('');
   const [konfirmasiPassword, setKonfirmasiPassword] = useState('');
@@ -22,40 +19,21 @@ export const FormResetPassword: React.FC = () => {
   const [sedangMemuat, setSedangMemuat] = useState(false);
   const [pesanError, setPesanError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let aktif = true;
-
-    async function cekToken() {
-      if (!token || token.trim().length < 32) {
-        if (aktif) {
-          setTokenValid(false);
-          setSedangCekToken(false);
-        }
-        return;
-      }
-
-      try {
-        const res = await fetch(`/api/auth/reset-password?token=${encodeURIComponent(token)}`);
-        const json = await res.json().catch(() => null);
-        if (aktif) {
-          setTokenValid(Boolean(res.ok && json?.data?.valid));
-        }
-      } catch {
-        if (aktif) {
-          setTokenValid(false);
-        }
-      } finally {
-        if (aktif) {
-          setSedangCekToken(false);
-        }
-      }
-    }
-
-    void cekToken();
-    return () => {
-      aktif = false;
-    };
-  }, [token]);
+  if (!token) {
+    return (
+      <KartuPanel variant="putih" padding="lg">
+        <div className={styles.form}>
+          <div className={styles.panelError} role="alert">
+            Tautan atur ulang kata sandi tidak lengkap atau tidak valid. Silakan buka tautan
+            langsung dari email Anda atau ajukan permintaan baru.
+          </div>
+          <Link href="/lupa-password" className={styles.tautan} style={{ textAlign: 'center' }}>
+            Ajukan Ulang Lupa Password
+          </Link>
+        </div>
+      </KartuPanel>
+    );
+  }
 
   const tanganiSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,13 +54,17 @@ export const FormResetPassword: React.FC = () => {
       const respons = await fetch('/api/auth/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, passwordBaru }),
+        body: JSON.stringify({
+          token,
+          passwordBaru,
+        }),
       });
       const hasil = await respons.json().catch(() => null);
 
       if (!respons.ok) {
         setPesanError(
-          hasil?.error?.pesan || 'Tautan sudah kedaluwarsa atau gagal menyimpan password.'
+          hasil?.error?.pesan ||
+            'Tautan sudah kedaluwarsa atau gagal memperbarui password. Ajukan ulang permintaan.'
         );
         return;
       }
@@ -95,40 +77,11 @@ export const FormResetPassword: React.FC = () => {
     }
   };
 
-  if (sedangCekToken) {
-    return (
-      <KartuPanel variant="putih" padding="lg">
-        <p className={styles.subjudulInfo}>Memeriksa tautan atur ulang password...</p>
-      </KartuPanel>
-    );
-  }
-
-  if (!tokenValid) {
-    return (
-      <KartuPanel variant="putih" padding="lg">
-        <div className={styles.form}>
-          <div className={styles.panelError} role="alert">
-            Tautan atur ulang password tidak valid, sudah pernah digunakan, atau sudah kedaluwarsa
-            (lebih dari 15 menit).
-          </div>
-          <Link href="/lupa-password" style={{ textDecoration: 'none' }}>
-            <Tombol type="button" variant="utama" title="Minta Tautan Baru" fullWidth />
-          </Link>
-          <div className={styles.footerForm}>
-            <Link href="/login" className={styles.tautan}>
-              Kembali ke halaman Masuk
-            </Link>
-          </div>
-        </div>
-      </KartuPanel>
-    );
-  }
-
   return (
     <KartuPanel variant="putih" padding="lg">
       <form onSubmit={tanganiSubmit} className={styles.form} noValidate>
         <p className={styles.subjudulInfo}>
-          Tautan email terverifikasi. Silakan masukkan password baru untuk akun MyKiosBuah Anda.
+          Buat kata sandi baru untuk akun MyKiosBuah Anda melalui tautan verifikasi email ini.
         </p>
 
         <div className={styles.kelompokInput}>

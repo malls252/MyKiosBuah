@@ -109,16 +109,7 @@ export const skemaSetAktif = z.object({
   aktif: z.boolean({ message: 'Status aktif wajib diisi' }),
 });
 
-// [AI] prompt: Fungsi normalisasi nomor telepon ke awalan 0 agar 08xx, 628xx, dan +628xx konsisten saat pencocokan
-export function normalisasiNoTelepon(nilai: string): string {
-  const digit = nilai.replace(/\D/g, '');
-  if (digit.startsWith('62')) {
-    return `0${digit.slice(2)}`;
-  }
-  return digit;
-}
-
-// [AI] prompt: Skema validasi permintaan lupa password berbasis email (tautan reset dikirim ke email pengguna)
+// [AI] prompt: Skema validasi permintaan lupa password melalui email terdaftar
 export const skemaLupaPassword = z.object({
   email: skemaEmail,
 });

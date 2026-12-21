@@ -1,18 +1,7 @@
-// [AI] prompt: "Perbarui route handler GET/POST /api/auth/reset-password untuk mengecek validitas token tautan email dan memperbarui password baru."
+// [AI] prompt: "Buat route handler POST /api/auth/reset-password untuk memverifikasi token sekali pakai dan menyimpan password baru yang sudah di-hash."
 import { ErrorValidasi, ubahErrorKeRespons } from '@/lib/errors';
 import { skemaResetPassword } from '@/modules/akun/schema';
-import { selesaikanResetPassword, verifikasiTokenReset } from '@/modules/akun/service';
-
-export async function GET(request: Request): Promise<Response> {
-  try {
-    const { searchParams } = new URL(request.url);
-    const token = searchParams.get('token') || '';
-    const valid = await verifikasiTokenReset(token);
-    return Response.json({ data: { valid } }, { status: 200 });
-  } catch (error) {
-    return ubahErrorKeRespons(error);
-  }
-}
+import { selesaikanResetPassword } from '@/modules/akun/service';
 
 export async function POST(request: Request): Promise<Response> {
   try {

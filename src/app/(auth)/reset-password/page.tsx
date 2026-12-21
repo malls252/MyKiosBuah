@@ -1,4 +1,4 @@
-// [AI] prompt: "Halaman /reset-password merakit FormResetPassword di dalam Suspense saat pengguna membuka tautan dari email."
+// [AI] prompt: "Halaman /reset-password yang diakses dari tautan email pengguna untuk mengatur ulang kata sandi."
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { FormResetPassword } from '@/modules/akun/components/FormResetPassword';
@@ -6,7 +6,7 @@ import styles from '../auth.module.css';
 
 export const metadata: Metadata = {
   title: 'Atur Ulang Password — MyKiosBuah',
-  description: 'Buat kata sandi baru untuk akun MyKiosBuah melalui tautan email',
+  description: 'Atur ulang kata sandi akun MyKiosBuah melalui tautan verifikasi email',
 };
 
 export default function HalamanResetPassword() {

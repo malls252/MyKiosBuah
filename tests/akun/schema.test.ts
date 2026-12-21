@@ -1,7 +1,6 @@
 // [AI] prompt: Pengujian unit Vitest untuk schema.ts modul akun: validasi skemaRegistrasi batas panjang nama, spasi, format email, kompleksitas password, nomor telepon, dan karakter tanda kutip
 import { describe, it, expect } from 'vitest';
 import {
-  normalisasiNoTelepon,
   skemaLupaPassword,
   skemaRegistrasi,
   skemaResetPassword,
@@ -100,16 +99,10 @@ describe('Skema Validasi Registrasi (schema.ts)', () => {
 });
 
 describe('Skema Lupa & Reset Password (schema.ts)', () => {
-  it('menormalkan format nomor HP +62, 62, spasi/tanda hubung menjadi awalan 0', () => {
-    expect(normalisasiNoTelepon('+62 812-0000-0004')).toBe('081200000004');
-    expect(normalisasiNoTelepon('6281200000004')).toBe('081200000004');
-    expect(normalisasiNoTelepon('081200000004')).toBe('081200000004');
-  });
-
-  it('menerima input email valid pada skemaLupaPassword dan menolak format email salah', () => {
+  it('menerima input email valid pada skemaLupaPassword dan menolak format salah', () => {
     expect(
       skemaLupaPassword.safeParse({
-        email: 'budi.santoso@mail.test',
+        email: 'Budi.Santoso@mail.test',
       }).success
     ).toBe(true);
 
