@@ -21,6 +21,7 @@ export default function HalamanProfilPembeli() {
   const [alamat, setAlamat] = useState("");
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
+  const [saranAlamatPeta, setSaranAlamatPeta] = useState<string | null>(null);
 
   const [sedangMemuat, setSedangMemuat] = useState(true);
   const [sedangSimpan, setSedangSimpan] = useState(false);
@@ -237,11 +238,40 @@ export default function HalamanProfilPembeli() {
                       onPilihLokasi={(latBaru, lngBaru, alamatTerdeteksi) => {
                         setLatitude(latBaru);
                         setLongitude(lngBaru);
-                        if (alamatTerdeteksi && !alamat.trim()) {
-                          setAlamat(alamatTerdeteksi);
+                        if (alamatTerdeteksi) {
+                          if (!alamat.trim()) {
+                            setAlamat(alamatTerdeteksi);
+                            setSaranAlamatPeta(null);
+                          } else if (alamatTerdeteksi !== alamat.trim()) {
+                            setSaranAlamatPeta(alamatTerdeteksi);
+                          }
                         }
                       }}
                     />
+                    {saranAlamatPeta && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAlamat(saranAlamatPeta);
+                          setSaranAlamatPeta(null);
+                        }}
+                        style={{
+                          marginTop: 8,
+                          width: "100%",
+                          textAlign: "left",
+                          padding: "8px 10px",
+                          borderRadius: 10,
+                          border: "1px dashed #2e6b3e",
+                          background: "#f4f7f4",
+                          color: "#1b4332",
+                          fontSize: 12,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        📍 Pakai alamat hasil pin: &ldquo;{saranAlamatPeta}&rdquo;
+                      </button>
+                    )}
                   </div>
                 </div>
 

@@ -39,6 +39,7 @@ export function HalamanCheckout({
   const [alamatKirim, setAlamatKirim] = useState(alamatAwal);
   const [tujuanLat, setTujuanLat] = useState<number | null>(latAwal);
   const [tujuanLng, setTujuanLng] = useState<number | null>(lngAwal);
+  const [saranAlamatPeta, setSaranAlamatPeta] = useState<string | null>(null);
   const [metodeBayar, setMetodeBayar] = useState<MetodeBayar>('Tunai');
   const [mengirim, setMengirim] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
@@ -262,11 +263,40 @@ export function HalamanCheckout({
                 onPilihLokasi={(latBaru, lngBaru, alamatTerdeteksi) => {
                   setTujuanLat(latBaru);
                   setTujuanLng(lngBaru);
-                  if (alamatTerdeteksi && alamatKirim.trim().length < 10) {
-                    setAlamatKirim(alamatTerdeteksi);
+                  if (alamatTerdeteksi) {
+                    if (alamatKirim.trim().length < 10) {
+                      setAlamatKirim(alamatTerdeteksi);
+                      setSaranAlamatPeta(null);
+                    } else if (alamatTerdeteksi !== alamatKirim.trim()) {
+                      setSaranAlamatPeta(alamatTerdeteksi);
+                    }
                   }
                 }}
               />
+              {saranAlamatPeta && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAlamatKirim(saranAlamatPeta);
+                    setSaranAlamatPeta(null);
+                  }}
+                  style={{
+                    marginTop: 8,
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '8px 10px',
+                    borderRadius: 10,
+                    border: '1px dashed #2e6b3e',
+                    background: '#f4f7f4',
+                    color: '#1b4332',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  📍 Pakai alamat hasil pin: &ldquo;{saranAlamatPeta}&rdquo;
+                </button>
+              )}
             </div>
           </div>
         )}

@@ -152,7 +152,7 @@ export function KelolaPesananAdmin() {
     );
   }
 
-  async function ubahStatus(idPesanan: number, statusBaru: StatusPesanan) {
+  async function ubahStatus(idPesanan: number, statusBaru: StatusPesanan): Promise<boolean> {
     setMemprosesId(idPesanan);
     setGalatAksi(null);
     try {
@@ -175,7 +175,7 @@ export function KelolaPesananAdmin() {
       const json = await res.json();
       if (!res.ok) {
         setGalatAksi(json?.error?.pesan ?? 'Gagal memperbarui status pesanan');
-        return;
+        return false;
       }
       if (statusBaru === 'Selesai' && sedangSiarGpsId === idPesanan) {
         hentikanSiarGps();
@@ -186,10 +186,19 @@ export function KelolaPesananAdmin() {
           prev && prev.idPesanan === idPesanan ? json.data : prev
         );
       }
+      return true;
     } catch {
       setGalatAksi('Tidak dapat terhubung ke server');
+      return false;
     } finally {
       setMemprosesId(null);
+    }
+  }
+
+  async function mulaiAntarDenganGps(idPesanan: number) {
+    const berhasil = await ubahStatus(idPesanan, 'Sedang Diantar');
+    if (berhasil) {
+      mulaiSiarGps(idPesanan);
     }
   }
 
@@ -249,6 +258,64 @@ export function KelolaPesananAdmin() {
       </div>
 
       <TabFilter tabs={tabs} activeTab={tabStatus} onChange={setTabStatus} />
+
+      {sedangSiarGpsId !== null && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 8,
+            padding: '10px 12px',
+            borderRadius: 12,
+            background: '#ecfdf5',
+            border: '1px solid #a7f3d0',
+            color: '#065f46',
+            fontSize: 12.5,
+            fontWeight: 600,
+          }}
+        >
+          <span>🟢 Siaran GPS Live aktif untuk Pesanan #{sedangSiarGpsId}</span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button
+              type="button"
+              onClick={() => {
+                const aktifOrder = daftar.find((item) => item.idPesanan === sedangSiarGpsId);
+                if (aktifOrder) setPesananRuteAktif(aktifOrder);
+              }}
+              style={{
+                padding: '5px 10px',
+                borderRadius: 8,
+                border: '1px solid #2e6b3e',
+                background: '#ffffff',
+                color: '#2e6b3e',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Lihat Rute
+            </button>
+            <button
+              type="button"
+              onClick={() => hentikanSiarGps()}
+              style={{
+                padding: '5px 10px',
+                borderRadius: 8,
+                border: 'none',
+                background: '#dc2626',
+                color: '#ffffff',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Matikan GPS
+            </button>
+          </div>
+        </div>
+      )}
 
       {galatAksi && <div className={styles.errorBox}>{galatAksi}</div>}
 
@@ -345,13 +412,51 @@ export function KelolaPesananAdmin() {
       >
         {pesananRuteAktif && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontSize: 13, lineHeight: 1.45 }}>
+            <div style={{ fontSize: 13, lineHeight: 1.5 }}>
               <div>
                 <strong>Pembeli:</strong> {pesananRuteAktif.namaPembeli}
-                {pesananRuteAktif.noTeleponPembeli ? ` (${pesananRuteAktif.noTeleponPembeli})` : ''}
               </div>
+              {pesananRuteAktif.noTeleponPembeli && (
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4, flexWrap: 'wrap' }}>
+                  <span>
+                    <strong>HP:</strong> {pesananRuteAktif.noTeleponPembeli}
+                  </span>
+                  <a
+                    href={`tel:${pesananRuteAktif.noTeleponPembeli}`}
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: '#2e6b3e',
+                      textDecoration: 'none',
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                      background: '#f4f7f4',
+                      border: '1px solid #dce5dc',
+                    }}
+                  >
+                    📞 Telepon
+                  </a>
+                  <a
+                    href={`https://wa.me/${pesananRuteAktif.noTeleponPembeli.replace(/\D/g, '').replace(/^0/, '62')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: '#065f46',
+                      textDecoration: 'none',
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                      background: '#ecfdf5',
+                      border: '1px solid #a7f3d0',
+                    }}
+                  >
+                    💬 WhatsApp
+                  </a>
+                </div>
+              )}
               {pesananRuteAktif.alamatKirim && (
-                <div>
+                <div style={{ marginTop: 4 }}>
                   <strong>Tujuan:</strong> {pesananRuteAktif.alamatKirim}
                 </div>
               )}
@@ -366,6 +471,7 @@ export function KelolaPesananAdmin() {
               lokasiDiperbaruiPada={pesananRuteAktif.lokasiDiperbaruiPada}
               alamatTujuan={pesananRuteAktif.alamatKirim}
               izinkanKlikPetaKurir={pesananRuteAktif.statusPesanan === 'Sedang Diantar'}
+              sembunyikanTombolGpsKurir
               onPerbaruiKurir={(lat, lng) =>
                 void kirimKoordinatKurir(pesananRuteAktif.idPesanan, lat, lng)
               }
@@ -387,11 +493,11 @@ export function KelolaPesananAdmin() {
 
             {pesananRuteAktif.statusPesanan === 'Sedang Disiapkan' && (
               <Button
-                title="Mulai Antar Sekarang"
+                title="Mulai Antar & Siarkan GPS Live"
                 variant="utama"
                 fullWidth
                 loading={memprosesId === pesananRuteAktif.idPesanan}
-                onClick={() => void ubahStatus(pesananRuteAktif.idPesanan, 'Sedang Diantar')}
+                onClick={() => void mulaiAntarDenganGps(pesananRuteAktif.idPesanan)}
               />
             )}
 
@@ -407,6 +513,13 @@ export function KelolaPesananAdmin() {
                   fullWidth
                   loading={memperbaruiLokasi && sedangSiarGpsId !== pesananRuteAktif.idPesanan}
                   onClick={() => mulaiSiarGps(pesananRuteAktif.idPesanan)}
+                />
+                <Button
+                  title="Tandai Selesai (Pesanan Tiba)"
+                  variant="sekunder"
+                  fullWidth
+                  loading={memprosesId === pesananRuteAktif.idPesanan}
+                  onClick={() => void ubahStatus(pesananRuteAktif.idPesanan, 'Selesai')}
                 />
                 <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>
                   Tips: Anda juga dapat mengetuk titik mana saja pada peta di atas untuk memperbarui posisi kurir secara manual.
