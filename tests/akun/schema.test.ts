@@ -106,25 +106,16 @@ describe('Skema Lupa & Reset Password (schema.ts)', () => {
     expect(normalisasiNoTelepon('081200000004')).toBe('081200000004');
   });
 
-  it('menerima input email & noTelepon valid pada skemaLupaPassword dan menolak format salah', () => {
+  it('menerima input email valid pada skemaLupaPassword dan menolak format email salah', () => {
     expect(
       skemaLupaPassword.safeParse({
         email: 'budi.santoso@mail.test',
-        noTelepon: '081200000004',
       }).success
     ).toBe(true);
 
     expect(
       skemaLupaPassword.safeParse({
         email: 'bukan-email',
-        noTelepon: '081200000004',
-      }).success
-    ).toBe(false);
-
-    expect(
-      skemaLupaPassword.safeParse({
-        email: 'budi.santoso@mail.test',
-        noTelepon: '123',
       }).success
     ).toBe(false);
   });

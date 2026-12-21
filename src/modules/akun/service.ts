@@ -1,8 +1,9 @@
 // [AI] prompt: Import dependensi modul autentikasi, jwt, kelas error, repository pengguna, dan tipe data
 import crypto from 'node:crypto';
 import { hashPassword, cocokkanPassword } from '../../lib/auth';
+import { kirimEmailResetPassword, konfigurasiEmailTersedia } from '../../lib/email';
 import { buatToken, type PayloadSesi } from '../../lib/jwt';
-import { ErrorTidakLogin, ErrorTidakDitemukan, ErrorDilarang, ErrorValidasi } from '../../lib/errors';
+import { AppError, ErrorTidakLogin, ErrorTidakDitemukan, ErrorDilarang } from '../../lib/errors';
 import {
   cariPenggunaByEmail,
   cariPenggunaById,
@@ -12,9 +13,9 @@ import {
   ubahProfilPengguna as repoUbahProfilPengguna,
   setAktifPengguna,
   simpanTokenResetPassword,
+  cekTokenResetAktif,
   pakaiTokenDanResetPassword,
 } from './repository';
-import { normalisasiNoTelepon } from './schema';
 import type { Pengguna } from './types';
 import type {
   RegistrasiInput,
@@ -166,20 +167,21 @@ export async function ubahProfilPengguna(
   });
 }
 
-// [AI] prompt: "Verifikasi email + nomor HP terdaftar untuk membuat token reset password sementara (berlaku 15 menit)."
-export async function mintaTokenResetPassword(
-  email: string,
-  noTelepon: string
-): Promise<{ resetToken: string; kedaluwarsaMenit: number; nama: string }> {
+// [AI] prompt: "Buat token reset password acak (15 menit), simpan hash-nya di database, dan kirim tautan /reset-password?token=... ke email pengguna."
+export async function kirimTautanResetPassword(email: string, baseUrl: string): Promise<void> {
+  if (!konfigurasiEmailTersedia()) {
+    throw new AppError(
+      'Layanan pengiriman email (SMTP_USER / SMTP_PASS) belum dikonfigurasi pada server.',
+      'EMAIL_BELUM_DIATUR',
+      503
+    );
+  }
+
   const pengguna = await cariPenggunaByEmail(email);
 
-  const nomorTersimpan = pengguna?.noTelepon ? normalisasiNoTelepon(pengguna.noTelepon) : '';
-  const nomorInput = normalisasiNoTelepon(noTelepon);
-
-  if (!pengguna || !pengguna.aktif || !nomorTersimpan || nomorTersimpan !== nomorInput) {
-    throw new ErrorValidasi(
-      'Email atau nomor HP terdaftar tidak sesuai, atau akun belum memiliki nomor HP'
-    );
+  // Jangan membocorkan apakah email terdaftar atau tidak; hanya kirim email jika akun aktif ditemukan
+  if (!pengguna || !pengguna.aktif) {
+    return;
   }
 
   const resetToken = crypto.randomBytes(32).toString('hex');
@@ -188,11 +190,24 @@ export async function mintaTokenResetPassword(
 
   await simpanTokenResetPassword(pengguna.idPengguna, tokenHash, kedaluwarsaMenit);
 
-  return {
-    resetToken,
+  const originBersih = baseUrl.replace(/\/+$/, '');
+  const tautanReset = `${originBersih}/reset-password?token=${encodeURIComponent(resetToken)}`;
+
+  await kirimEmailResetPassword({
+    keEmail: pengguna.email,
+    namaPenerima: pengguna.nama,
+    tautanReset,
     kedaluwarsaMenit,
-    nama: pengguna.nama,
-  };
+  });
+}
+
+// [AI] prompt: "Periksa validitas token reset password tanpa menandainya sebagai sudah dipakai."
+export async function verifikasiTokenReset(rawToken: string): Promise<boolean> {
+  if (!rawToken || rawToken.trim().length < 32) {
+    return false;
+  }
+  const tokenHash = crypto.createHash('sha256').update(rawToken.trim()).digest('hex');
+  return cekTokenResetAktif(tokenHash);
 }
 
 // [AI] prompt: "Verifikasi token reset password lalu perbarui hash password pengguna."
