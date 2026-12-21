@@ -1,7 +1,8 @@
 // [AI] prompt: Import dependensi modul autentikasi, jwt, kelas error, repository pengguna, dan tipe data
+import crypto from 'node:crypto';
 import { hashPassword, cocokkanPassword } from '../../lib/auth';
 import { buatToken, type PayloadSesi } from '../../lib/jwt';
-import { ErrorTidakLogin, ErrorTidakDitemukan, ErrorDilarang } from '../../lib/errors';
+import { ErrorTidakLogin, ErrorTidakDitemukan, ErrorDilarang, ErrorValidasi } from '../../lib/errors';
 import {
   cariPenggunaByEmail,
   cariPenggunaById,
@@ -10,7 +11,10 @@ import {
   ubahPenggunaKasir as repoUbahPenggunaKasir,
   ubahProfilPengguna as repoUbahProfilPengguna,
   setAktifPengguna,
+  simpanTokenResetPassword,
+  pakaiTokenDanResetPassword,
 } from './repository';
+import { normalisasiNoTelepon } from './schema';
 import type { Pengguna } from './types';
 import type {
   RegistrasiInput,
@@ -160,4 +164,43 @@ export async function ubahProfilPengguna(
     latitude: input.latitude ?? null,
     longitude: input.longitude ?? null,
   });
+}
+
+// [AI] prompt: "Verifikasi email + nomor HP terdaftar untuk membuat token reset password sementara (berlaku 15 menit)."
+export async function mintaTokenResetPassword(
+  email: string,
+  noTelepon: string
+): Promise<{ resetToken: string; kedaluwarsaMenit: number; nama: string }> {
+  const pengguna = await cariPenggunaByEmail(email);
+
+  const nomorTersimpan = pengguna?.noTelepon ? normalisasiNoTelepon(pengguna.noTelepon) : '';
+  const nomorInput = normalisasiNoTelepon(noTelepon);
+
+  if (!pengguna || !pengguna.aktif || !nomorTersimpan || nomorTersimpan !== nomorInput) {
+    throw new ErrorValidasi(
+      'Email atau nomor HP terdaftar tidak sesuai, atau akun belum memiliki nomor HP'
+    );
+  }
+
+  const resetToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(resetToken).digest('hex');
+  const kedaluwarsaMenit = 15;
+
+  await simpanTokenResetPassword(pengguna.idPengguna, tokenHash, kedaluwarsaMenit);
+
+  return {
+    resetToken,
+    kedaluwarsaMenit,
+    nama: pengguna.nama,
+  };
+}
+
+// [AI] prompt: "Verifikasi token reset password lalu perbarui hash password pengguna."
+export async function selesaikanResetPassword(
+  rawToken: string,
+  passwordBaru: string
+): Promise<void> {
+  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+  const passwordHashBaru = await hashPassword(passwordBaru);
+  await pakaiTokenDanResetPassword(tokenHash, passwordHashBaru);
 }

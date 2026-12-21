@@ -1,6 +1,11 @@
 // [AI] prompt: Pengujian unit Vitest untuk schema.ts modul akun: validasi skemaRegistrasi batas panjang nama, spasi, format email, kompleksitas password, nomor telepon, dan karakter tanda kutip
 import { describe, it, expect } from 'vitest';
-import { skemaRegistrasi } from '@/modules/akun/schema';
+import {
+  normalisasiNoTelepon,
+  skemaLupaPassword,
+  skemaRegistrasi,
+  skemaResetPassword,
+} from '@/modules/akun/schema';
 
 describe('Skema Validasi Registrasi (schema.ts)', () => {
   const dataValid = {
@@ -91,5 +96,60 @@ describe('Skema Validasi Registrasi (schema.ts)', () => {
       nama: namaEkstrem,
     });
     expect(hasil.success).toBe(false);
+  });
+});
+
+describe('Skema Lupa & Reset Password (schema.ts)', () => {
+  it('menormalkan format nomor HP +62, 62, spasi/tanda hubung menjadi awalan 0', () => {
+    expect(normalisasiNoTelepon('+62 812-0000-0004')).toBe('081200000004');
+    expect(normalisasiNoTelepon('6281200000004')).toBe('081200000004');
+    expect(normalisasiNoTelepon('081200000004')).toBe('081200000004');
+  });
+
+  it('menerima input email & noTelepon valid pada skemaLupaPassword dan menolak format salah', () => {
+    expect(
+      skemaLupaPassword.safeParse({
+        email: 'budi.santoso@mail.test',
+        noTelepon: '081200000004',
+      }).success
+    ).toBe(true);
+
+    expect(
+      skemaLupaPassword.safeParse({
+        email: 'bukan-email',
+        noTelepon: '081200000004',
+      }).success
+    ).toBe(false);
+
+    expect(
+      skemaLupaPassword.safeParse({
+        email: 'budi.santoso@mail.test',
+        noTelepon: '123',
+      }).success
+    ).toBe(false);
+  });
+
+  it('memvalidasi token dan kekuatan password baru pada skemaResetPassword', () => {
+    const tokenValid = 'a'.repeat(64);
+    expect(
+      skemaResetPassword.safeParse({
+        token: tokenValid,
+        passwordBaru: 'PasswordBaru123!',
+      }).success
+    ).toBe(true);
+
+    expect(
+      skemaResetPassword.safeParse({
+        token: 'pendek',
+        passwordBaru: 'PasswordBaru123!',
+      }).success
+    ).toBe(false);
+
+    expect(
+      skemaResetPassword.safeParse({
+        token: tokenValid,
+        passwordBaru: 'lemah',
+      }).success
+    ).toBe(false);
   });
 });
