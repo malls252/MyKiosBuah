@@ -58,7 +58,10 @@ export async function PATCH(
       throw new ErrorValidasi(pesan);
     }
 
-    const data = await ubahStatusPesanan(idPesanan, hasilValidasi.data.statusPesanan);
+    const data = await ubahStatusPesanan(idPesanan, hasilValidasi.data.statusPesanan, {
+      lat: hasilValidasi.data.kurirLat,
+      lng: hasilValidasi.data.kurirLng,
+    });
     return Response.json({ data }, { status: 200 });
   } catch (error) {
     return ubahErrorKeRespons(error);

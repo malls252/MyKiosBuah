@@ -26,7 +26,11 @@ export default async function HalamanCheckoutPembeli() {
       chipKiri={{ baris1: 'KIOS', baris2: 'Pasuruan' }}
       chipKanan={{ baris1: 'PESAN', baris2: 'Online' }}
     >
-      <HalamanCheckout alamatAwal={profil?.alamat || ''} />
+      <HalamanCheckout
+        alamatAwal={profil?.alamat || ''}
+        latAwal={profil?.latitude ?? null}
+        lngAwal={profil?.longitude ?? null}
+      />
     </KerangkaHalaman>
   );
 }

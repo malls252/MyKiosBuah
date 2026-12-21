@@ -1,0 +1,177 @@
+/* [AI] prompt: "Buat CSS Module PetaLokasi.module.css untuk peta Leaflet mobile-first, tombol lokasi GPS otomatis, penanda kustom Kios/Pembeli/Kurir, dan ringkasan jarak/ETA rute." */
+.wadah {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btnGps {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--color-primary-green, #2e6b3e);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 40px;
+  flex: 1;
+}
+
+.btnGps:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.btnMaps {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #ffffff;
+  color: var(--color-primary-green, #2e6b3e);
+  border: 1.5px solid var(--color-primary-green, #2e6b3e);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  min-height: 40px;
+}
+
+.petaBox {
+  width: 100%;
+  height: 240px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--color-border, #d8dfd8);
+  background: #eef2ee;
+  position: relative;
+  z-index: 1;
+}
+
+.petaTinggi {
+  height: 280px;
+}
+
+.loadingPeta {
+  width: 100%;
+  height: 240px;
+  border-radius: 12px;
+  background: var(--color-neutral-bg, #f1f3ef);
+  border: 1px solid var(--color-border, #e2e6e2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--color-text-secondary, #737b73);
+}
+
+.infoBaris {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #f4f7f4;
+  border: 1px solid #dce5dc;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--color-text-primary, #1b221b);
+}
+
+.infoStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.statItem {
+  background: #ffffff;
+  border: 1px solid var(--color-border, #e2e6e2);
+  border-radius: 10px;
+  padding: 7px 8px;
+  text-align: center;
+}
+
+.statLabel {
+  display: block;
+  font-size: 10.5px;
+  color: var(--color-text-secondary, #737b73);
+}
+
+.statNilai {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-primary-green, #2e6b3e);
+  margin-top: 2px;
+}
+
+.galatGps {
+  font-size: 12px;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.catatanKecil {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--color-text-secondary, #737b73);
+}
+
+.pinKios,
+.pinPembeli,
+.pinKurir {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  font-size: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  border: 2px solid #ffffff;
+}
+
+.pinKios {
+  background: #1b4332;
+}
+
+.pinPembeli {
+  background: #dc2626;
+}
+
+.pinKurir {
+  background: #2563eb;
+  animation: pulseKurir 1.8s infinite;
+}
+
+@keyframes pulseKurir {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(37, 99, 235, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+  }
+}

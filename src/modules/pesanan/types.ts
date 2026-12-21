@@ -12,11 +12,15 @@ export interface BuatPesananInput {
   item: ItemPesananInput[];
   metodePengiriman: MetodePengiriman;
   alamatKirim?: string;
+  tujuanLat?: number | null;
+  tujuanLng?: number | null;
   metodeBayar: MetodeBayar;
 }
 
 export interface UbahStatusPesananInput {
   statusPesanan: StatusPesanan;
+  kurirLat?: number | null;
+  kurirLng?: number | null;
 }
 
 export interface DetailPesananItem {
@@ -37,10 +41,27 @@ export interface Pesanan {
   tanggalPesanan: string;
   metodePengiriman: MetodePengiriman;
   alamatKirim: string | null;
+  tujuanLat: number | null;
+  tujuanLng: number | null;
+  kurirLat: number | null;
+  kurirLng: number | null;
+  lokasiDiperbaruiPada: string | null;
   biayaAntar: number;
   metodeBayar: MetodeBayar;
   statusPesanan: StatusPesanan;
   subtotalProduk: number;
   totalPesanan: number;
   item: DetailPesananItem[];
+}
+
+export interface InfoLokasiPesanan {
+  idPesanan: number;
+  statusPesanan: StatusPesanan;
+  metodePengiriman: MetodePengiriman;
+  alamatKirim: string | null;
+  tujuanLat: number | null;
+  tujuanLng: number | null;
+  kurirLat: number | null;
+  kurirLng: number | null;
+  lokasiDiperbaruiPada: string | null;
 }

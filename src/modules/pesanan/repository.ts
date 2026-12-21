@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg';
 import { query } from '@/lib/db';
 import type {
   DetailPesananItem,
+  InfoLokasiPesanan,
   MetodeBayar,
   MetodePengiriman,
   Pesanan,
@@ -17,6 +18,11 @@ interface BarisPesanan {
   tanggal_pesanan: Date | string;
   metode_pengiriman: MetodePengiriman;
   alamat_kirim: string | null;
+  tujuan_lat: string | number | null;
+  tujuan_lng: string | number | null;
+  kurir_lat: string | number | null;
+  kurir_lng: string | number | null;
+  lokasi_diperbarui_pada: Date | string | null;
   biaya_antar: string;
   metode_bayar: MetodeBayar;
   status_pesanan: StatusPesanan;
@@ -56,6 +62,12 @@ function petakanPesanan(baris: BarisPesanan, items: DetailPesananItem[]): Pesana
     baris.tanggal_pesanan instanceof Date
       ? baris.tanggal_pesanan.toISOString()
       : String(baris.tanggal_pesanan);
+  const lokasiUpdated =
+    baris.lokasi_diperbarui_pada instanceof Date
+      ? baris.lokasi_diperbarui_pada.toISOString()
+      : baris.lokasi_diperbarui_pada
+        ? String(baris.lokasi_diperbarui_pada)
+        : null;
 
   return {
     idPesanan: baris.id_pesanan,
@@ -65,6 +77,11 @@ function petakanPesanan(baris: BarisPesanan, items: DetailPesananItem[]): Pesana
     tanggalPesanan: tanggal,
     metodePengiriman: baris.metode_pengiriman,
     alamatKirim: baris.alamat_kirim,
+    tujuanLat: baris.tujuan_lat !== null && baris.tujuan_lat !== undefined ? Number(baris.tujuan_lat) : null,
+    tujuanLng: baris.tujuan_lng !== null && baris.tujuan_lng !== undefined ? Number(baris.tujuan_lng) : null,
+    kurirLat: baris.kurir_lat !== null && baris.kurir_lat !== undefined ? Number(baris.kurir_lat) : null,
+    kurirLng: baris.kurir_lng !== null && baris.kurir_lng !== undefined ? Number(baris.kurir_lng) : null,
+    lokasiDiperbaruiPada: lokasiUpdated,
     biayaAntar,
     metodeBayar: baris.metode_bayar,
     statusPesanan: baris.status_pesanan,
@@ -74,13 +91,15 @@ function petakanPesanan(baris: BarisPesanan, items: DetailPesananItem[]): Pesana
   };
 }
 
-// [AI] prompt: "Simpan baris baru ke tabel pesanan di dalam transaksi database."
+// [AI] prompt: "Simpan baris baru ke tabel pesanan beserta koordinat tujuan pengiriman di dalam transaksi database."
 export async function simpanPesanan(
   client: PoolClient,
   data: {
     idPengguna: number;
     metodePengiriman: MetodePengiriman;
     alamatKirim: string | null;
+    tujuanLat: number | null;
+    tujuanLng: number | null;
     biayaAntar: number;
     metodeBayar: MetodeBayar;
     totalPesanan: number;
@@ -91,16 +110,20 @@ export async function simpanPesanan(
       id_pengguna,
       metode_pengiriman,
       alamat_kirim,
+      tujuan_lat,
+      tujuan_lng,
       biaya_antar,
       metode_bayar,
       total_pesanan
     )
-    VALUES ($1, $2, $3, $4, $5, $6)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     RETURNING id_pesanan, tanggal_pesanan`,
     [
       data.idPengguna,
       data.metodePengiriman,
       data.alamatKirim,
+      data.tujuanLat,
+      data.tujuanLng,
       data.biayaAntar,
       data.metodeBayar,
       data.totalPesanan,
@@ -189,6 +212,11 @@ export async function ambilDaftarPesanan(opsi: {
       p.tanggal_pesanan,
       p.metode_pengiriman,
       p.alamat_kirim,
+      p.tujuan_lat,
+      p.tujuan_lng,
+      p.kurir_lat,
+      p.kurir_lng,
+      p.lokasi_diperbarui_pada,
       p.biaya_antar,
       p.metode_bayar,
       p.status_pesanan,
@@ -254,6 +282,11 @@ export async function ambilPesananById(
       p.tanggal_pesanan,
       p.metode_pengiriman,
       p.alamat_kirim,
+      p.tujuan_lat,
+      p.tujuan_lng,
+      p.kurir_lat,
+      p.kurir_lng,
+      p.lokasi_diperbarui_pada,
       p.biaya_antar,
       p.metode_bayar,
       p.status_pesanan,
@@ -289,11 +322,25 @@ export async function ambilPesananById(
   return petakanPesanan(hasilPesanan.rows[0], hasilDetail.rows.map(petakanDetail));
 }
 
-// [AI] prompt: "Perbarui status_pesanan pada tabel pesanan berdasarkan idPesanan."
+// [AI] prompt: "Perbarui status_pesanan dan koordinat awal kurir bila status diubah menjadi Sedang Diantar."
 export async function ubahStatusPesananDb(
   idPesanan: number,
-  statusPesanan: StatusPesanan
+  statusPesanan: StatusPesanan,
+  koordinatKurir?: { lat: number; lng: number } | null
 ): Promise<boolean> {
+  if (koordinatKurir) {
+    const hasil = await query(
+      `UPDATE pesanan
+       SET status_pesanan = $1,
+           kurir_lat = COALESCE(kurir_lat, $3),
+           kurir_lng = COALESCE(kurir_lng, $4),
+           lokasi_diperbarui_pada = COALESCE(lokasi_diperbarui_pada, CURRENT_TIMESTAMP)
+       WHERE id_pesanan = $2`,
+      [statusPesanan, idPesanan, koordinatKurir.lat, koordinatKurir.lng]
+    );
+    return (hasil.rowCount ?? 0) > 0;
+  }
+
   const hasil = await query(
     `UPDATE pesanan
      SET status_pesanan = $1
@@ -301,6 +348,61 @@ export async function ubahStatusPesananDb(
     [statusPesanan, idPesanan]
   );
   return (hasil.rowCount ?? 0) > 0;
+}
+
+// [AI] prompt: "Perbarui posisi koordinat live kurir pada pesanan."
+export async function perbaruiLokasiKurirDb(
+  idPesanan: number,
+  lat: number,
+  lng: number
+): Promise<InfoLokasiPesanan | null> {
+  const hasil = await query<{
+    id_pesanan: number;
+    status_pesanan: StatusPesanan;
+    metode_pengiriman: MetodePengiriman;
+    alamat_kirim: string | null;
+    tujuan_lat: string | number | null;
+    tujuan_lng: string | number | null;
+    kurir_lat: string | number | null;
+    kurir_lng: string | number | null;
+    lokasi_diperbarui_pada: Date | string | null;
+  }>(
+    `UPDATE pesanan
+     SET kurir_lat = $2,
+         kurir_lng = $3,
+         lokasi_diperbarui_pada = CURRENT_TIMESTAMP
+     WHERE id_pesanan = $1
+     RETURNING
+       id_pesanan,
+       status_pesanan,
+       metode_pengiriman,
+       alamat_kirim,
+       tujuan_lat,
+       tujuan_lng,
+       kurir_lat,
+       kurir_lng,
+       lokasi_diperbarui_pada`,
+    [idPesanan, lat, lng]
+  );
+
+  if (hasil.rows.length === 0) return null;
+  const b = hasil.rows[0];
+  return {
+    idPesanan: b.id_pesanan,
+    statusPesanan: b.status_pesanan,
+    metodePengiriman: b.metode_pengiriman,
+    alamatKirim: b.alamat_kirim,
+    tujuanLat: b.tujuan_lat !== null && b.tujuan_lat !== undefined ? Number(b.tujuan_lat) : null,
+    tujuanLng: b.tujuan_lng !== null && b.tujuan_lng !== undefined ? Number(b.tujuan_lng) : null,
+    kurirLat: b.kurir_lat !== null && b.kurir_lat !== undefined ? Number(b.kurir_lat) : null,
+    kurirLng: b.kurir_lng !== null && b.kurir_lng !== undefined ? Number(b.kurir_lng) : null,
+    lokasiDiperbaruiPada:
+      b.lokasi_diperbarui_pada instanceof Date
+        ? b.lokasi_diperbarui_pada.toISOString()
+        : b.lokasi_diperbarui_pada
+          ? String(b.lokasi_diperbarui_pada)
+          : null,
+  };
 }
 
 // [AI] prompt: "Hapus detail_pesanan lalu pesanan dalam satu transaksi saat pesanan dibatalkan."

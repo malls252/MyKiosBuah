@@ -1,14 +1,17 @@
 // [AI] prompt: "Buat KelolaPesananAdmin.tsx Client Component untuk menampilkan pesanan online masuk dan memperbarui status pesanan lewat PATCH /api/pesanan/[id]."
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { formatRupiah, formatTanggalWaktu } from '@/lib/format';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { KartuPanel } from '@/components/ui/CardPanel';
+import { PetaLokasi } from '@/components/ui/PetaLokasi';
 import { Pill, type PillVariant } from '@/components/ui/Pill';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { TabFilter } from '@/components/ui/TabFilter';
-import type { Pesanan, StatusPesanan } from '@/modules/pesanan/types';
+import { KOORDINAT_KIOS } from '@/modules/pesanan/lib/lokasi';
+import type { InfoLokasiPesanan, Pesanan, StatusPesanan } from '@/modules/pesanan/types';
 import styles from './KelolaPesananAdmin.module.css';
 
 function warnaStatus(status: StatusPesanan): PillVariant {
@@ -26,9 +29,29 @@ export function KelolaPesananAdmin() {
   const [tabStatus, setTabStatus] = useState('Semua');
   const [cari, setCari] = useState('');
   const [memprosesId, setMemprosesId] = useState<number | null>(null);
+  const [pesananRuteAktif, setPesananRuteAktif] = useState<Pesanan | null>(null);
+  const [sedangSiarGpsId, setSedangSiarGpsId] = useState<number | null>(null);
+  const [pesanGps, setPesanGps] = useState<string | null>(null);
+  const [memperbaruiLokasi, setMemperbaruiLokasi] = useState(false);
+  const watchIdRef = useRef<number | null>(null);
+  const terakhirKirimRef = useRef<number>(0);
+
+  function hentikanSiarGps() {
+    if (watchIdRef.current !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    setSedangSiarGpsId(null);
+  }
 
   useEffect(() => {
     void muatPesanan();
+    return () => {
+      if (watchIdRef.current !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+    };
   }, []);
 
   async function muatPesanan() {
@@ -49,21 +72,120 @@ export function KelolaPesananAdmin() {
     }
   }
 
+  async function kirimKoordinatKurir(idPesanan: number, lat: number, lng: number) {
+    setMemperbaruiLokasi(true);
+    setPesanGps(null);
+    try {
+      const res = await fetch(`/api/pesanan/${idPesanan}/lokasi`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lat, lng }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setPesanGps(json?.error?.pesan ?? 'Gagal memperbarui lokasi kurir');
+        return;
+      }
+      const info: InfoLokasiPesanan | undefined = json?.data;
+      if (info) {
+        setDaftar((prev) =>
+          prev.map((item) =>
+            item.idPesanan === idPesanan
+              ? {
+                  ...item,
+                  kurirLat: info.kurirLat,
+                  kurirLng: info.kurirLng,
+                  lokasiDiperbaruiPada: info.lokasiDiperbaruiPada,
+                }
+              : item
+          )
+        );
+        setPesananRuteAktif((prev) =>
+          prev && prev.idPesanan === idPesanan
+            ? {
+                ...prev,
+                kurirLat: info.kurirLat,
+                kurirLng: info.kurirLng,
+                lokasiDiperbaruiPada: info.lokasiDiperbaruiPada,
+              }
+            : prev
+        );
+      }
+    } catch {
+      setPesanGps('Gagal terhubung ke server saat memperbarui posisi GPS.');
+    } finally {
+      setMemperbaruiLokasi(false);
+    }
+  }
+
+  // [AI] prompt: "Siarkan lokasi GPS perangkat pengantar secara live via watchPosition ke PATCH /api/pesanan/[id]/lokasi dengan jeda minimal 4 detik."
+  function mulaiSiarGps(idPesanan: number) {
+    if (sedangSiarGpsId === idPesanan) {
+      hentikanSiarGps();
+      setPesanGps('Siaran GPS live dihentikan.');
+      return;
+    }
+
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setPesanGps('Browser/perangkat ini tidak mendukung pelacakan GPS.');
+      return;
+    }
+
+    hentikanSiarGps();
+    setSedangSiarGpsId(idPesanan);
+    setPesanGps('Mengaktifkan GPS live pengantar...');
+    terakhirKirimRef.current = 0;
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      (posisi) => {
+        const sekarang = Date.now();
+        if (sekarang - terakhirKirimRef.current < 4000) return;
+        terakhirKirimRef.current = sekarang;
+        setPesanGps('Siaran GPS live aktif — lokasi terkirim ke pembeli.');
+        void kirimKoordinatKurir(idPesanan, posisi.coords.latitude, posisi.coords.longitude);
+      },
+      (err) => {
+        setPesanGps(`Gagal membaca GPS (${err.message}). Anda masih bisa mengetuk peta untuk memperbarui posisi.`);
+        hentikanSiarGps();
+      },
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+    );
+  }
+
   async function ubahStatus(idPesanan: number, statusBaru: StatusPesanan) {
     setMemprosesId(idPesanan);
     setGalatAksi(null);
     try {
+      const payload: {
+        statusPesanan: StatusPesanan;
+        kurirLat?: number;
+        kurirLng?: number;
+      } = { statusPesanan: statusBaru };
+
+      if (statusBaru === 'Sedang Diantar') {
+        payload.kurirLat = KOORDINAT_KIOS.lat;
+        payload.kurirLng = KOORDINAT_KIOS.lng;
+      }
+
       const res = await fetch(`/api/pesanan/${idPesanan}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ statusPesanan: statusBaru }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
         setGalatAksi(json?.error?.pesan ?? 'Gagal memperbarui status pesanan');
         return;
       }
+      if (statusBaru === 'Selesai' && sedangSiarGpsId === idPesanan) {
+        hentikanSiarGps();
+      }
       await muatPesanan();
+      if (json?.data) {
+        setPesananRuteAktif((prev) =>
+          prev && prev.idPesanan === idPesanan ? json.data : prev
+        );
+      }
     } catch {
       setGalatAksi('Tidak dapat terhubung ke server');
     } finally {
@@ -184,6 +306,16 @@ export function KelolaPesananAdmin() {
               <div className={styles.footerKartu}>
                 <span className={styles.totalTeks}>{formatRupiah(p.totalPesanan)}</span>
                 <div className={styles.aksiGroup}>
+                  {p.metodePengiriman === 'Diantar' && p.statusPesanan !== 'Selesai' && (
+                    <Button
+                      title={sedangSiarGpsId === p.idPesanan ? 'GPS Live Aktif' : 'Rute & GPS'}
+                      variant="sekunder"
+                      onClick={() => {
+                        setPesanGps(null);
+                        setPesananRuteAktif(p);
+                      }}
+                    />
+                  )}
                   {p.statusPesanan === 'Sedang Disiapkan' && p.metodePengiriman === 'Diantar' && (
                     <Button
                       title="Kirim Pesanan"
@@ -205,6 +337,92 @@ export function KelolaPesananAdmin() {
             </KartuPanel>
           );
         })}
+
+      <BottomSheet
+        isOpen={pesananRuteAktif !== null}
+        onClose={() => setPesananRuteAktif(null)}
+        title={pesananRuteAktif ? `Rute Pengantaran #${pesananRuteAktif.idPesanan}` : 'Rute Pengantaran'}
+      >
+        {pesananRuteAktif && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ fontSize: 13, lineHeight: 1.45 }}>
+              <div>
+                <strong>Pembeli:</strong> {pesananRuteAktif.namaPembeli}
+                {pesananRuteAktif.noTeleponPembeli ? ` (${pesananRuteAktif.noTeleponPembeli})` : ''}
+              </div>
+              {pesananRuteAktif.alamatKirim && (
+                <div>
+                  <strong>Tujuan:</strong> {pesananRuteAktif.alamatKirim}
+                </div>
+              )}
+            </div>
+
+            <PetaLokasi
+              mode="rute-live"
+              lat={pesananRuteAktif.tujuanLat}
+              lng={pesananRuteAktif.tujuanLng}
+              kurirLat={pesananRuteAktif.kurirLat}
+              kurirLng={pesananRuteAktif.kurirLng}
+              lokasiDiperbaruiPada={pesananRuteAktif.lokasiDiperbaruiPada}
+              alamatTujuan={pesananRuteAktif.alamatKirim}
+              izinkanKlikPetaKurir={pesananRuteAktif.statusPesanan === 'Sedang Diantar'}
+              onPerbaruiKurir={(lat, lng) =>
+                void kirimKoordinatKurir(pesananRuteAktif.idPesanan, lat, lng)
+              }
+            />
+
+            {pesanGps && (
+              <div
+                style={{
+                  fontSize: 12,
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  background: '#f1f5f9',
+                  color: '#1e293b',
+                }}
+              >
+                {pesanGps}
+              </div>
+            )}
+
+            {pesananRuteAktif.statusPesanan === 'Sedang Disiapkan' && (
+              <Button
+                title="Mulai Antar Sekarang"
+                variant="utama"
+                fullWidth
+                loading={memprosesId === pesananRuteAktif.idPesanan}
+                onClick={() => void ubahStatus(pesananRuteAktif.idPesanan, 'Sedang Diantar')}
+              />
+            )}
+
+            {pesananRuteAktif.statusPesanan === 'Sedang Diantar' && (
+              <>
+                <Button
+                  title={
+                    sedangSiarGpsId === pesananRuteAktif.idPesanan
+                      ? 'Hentikan Siaran GPS Live'
+                      : 'Siarkan Lokasi GPS Pengantar (Live)'
+                  }
+                  variant={sedangSiarGpsId === pesananRuteAktif.idPesanan ? 'bahaya' : 'utama'}
+                  fullWidth
+                  loading={memperbaruiLokasi && sedangSiarGpsId !== pesananRuteAktif.idPesanan}
+                  onClick={() => mulaiSiarGps(pesananRuteAktif.idPesanan)}
+                />
+                <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>
+                  Tips: Anda juga dapat mengetuk titik mana saja pada peta di atas untuk memperbarui posisi kurir secara manual.
+                </p>
+              </>
+            )}
+
+            <Button
+              title="Tutup"
+              variant="sekunder"
+              fullWidth
+              onClick={() => setPesananRuteAktif(null)}
+            />
+          </div>
+        )}
+      </BottomSheet>
     </div>
   );
 }
