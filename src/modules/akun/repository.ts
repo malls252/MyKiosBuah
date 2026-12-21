@@ -243,6 +243,20 @@ export async function simpanTokenResetPassword(
   });
 }
 
+// [AI] prompt: "Periksa apakah hash token reset password masih valid dan belum pernah digunakan."
+export async function cekTokenResetAktif(tokenHash: string): Promise<boolean> {
+  const hasil = await query(
+    `SELECT 1
+     FROM reset_password_token
+     WHERE token_hash = $1
+       AND sudah_dipakai = FALSE
+       AND kedaluwarsa_pada > NOW()
+     LIMIT 1`,
+    [tokenHash]
+  );
+  return hasil.rows.length > 0;
+}
+
 // [AI] prompt: "Verifikasi token reset password secara atomik (sekali pakai dan belum kedaluwarsa) lalu perbarui password_hash pengguna."
 export async function pakaiTokenDanResetPassword(
   tokenHash: string,
