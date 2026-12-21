@@ -6,6 +6,7 @@ import { formatRupiah, formatTanggalWaktu } from '@/lib/format';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { KartuPanel } from '@/components/ui/CardPanel';
+import { KartuQris } from '@/components/ui/KartuQris';
 import { Pill, type PillVariant } from '@/components/ui/Pill';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { TabFilter } from '@/components/ui/TabFilter';
@@ -206,6 +207,13 @@ export function DaftarPesananPembeli() {
               <p className={styles.ringkasanItem}>
                 <strong>Alamat:</strong> {terpilih.alamatKirim}
               </p>
+            )}
+
+            {terpilih.metodeBayar === 'QRIS' && terpilih.statusPesanan !== 'Selesai' && (
+              <KartuQris
+                nominal={terpilih.totalPesanan}
+                catatan="Jika belum melakukan pembayaran, silakan pindai QRIS Mansur Buah di atas sesuai nominal pesanan."
+              />
             )}
 
             {galatBatal && <div className={styles.errorBox}>{galatBatal}</div>}

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { formatRupiah } from '@/lib/format';
 import { Button } from '@/components/ui/Button';
 import { KartuPanel } from '@/components/ui/CardPanel';
+import { KartuQris } from '@/components/ui/KartuQris';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import {
   bacaKeranjang,
@@ -261,6 +262,13 @@ export function HalamanCheckout({ alamatAwal = '' }: { alamatAwal?: string }) {
             QRIS
           </button>
         </div>
+
+        {metodeBayar === 'QRIS' && (
+          <KartuQris
+            nominal={totalPesanan}
+            catatan="Pindai QRIS Mansur Buah di atas sesuai total pesanan, lalu tekan Buat Pesanan Sekarang."
+          />
+        )}
       </KartuPanel>
 
       <KartuPanel variant="abu" padding="md">
