@@ -1,5 +1,6 @@
 // [AI] prompt: "Buat HeaderHalaman.tsx dengan dua chip informasi di kiri, judul di kanan chip, dan tombol profil di pojok kanan."
 import React from "react";
+import Image from "next/image";
 import styles from "./HeaderHalaman.module.css";
 
 export interface ChipInfo {
@@ -14,7 +15,7 @@ export interface HeaderHalamanProps {
   onProfileClick?: () => void;
 }
 
-// [AI] prompt: "Render HeaderHalaman dengan susunan persis wireframe dan tombol profil pembuka MenuAkun."
+// [AI] prompt: "Render HeaderHalaman dengan logo aplikasi, dua chip info, judul, dan tombol profil pembuka MenuAkun."
 export const HeaderHalaman: React.FC<HeaderHalamanProps> = ({
   chipKiri = { baris1: "KIOS", baris2: "Pasuruan" },
   chipKanan = { baris1: "STATUS", baris2: "Buka" },
@@ -24,6 +25,13 @@ export const HeaderHalaman: React.FC<HeaderHalamanProps> = ({
   return (
     <header className={styles.header}>
       <div className={styles.leftSection}>
+        <Image
+          src="/icon-app.png"
+          alt="Logo MyKiosBuah"
+          width={34}
+          height={34}
+          className={styles.logoIkon}
+        />
         <div className={styles.chip}>
           <span className={styles.chipBaris1}>{chipKiri.baris1}</span>
           <span className={styles.chipBaris2}>{chipKiri.baris2}</span>

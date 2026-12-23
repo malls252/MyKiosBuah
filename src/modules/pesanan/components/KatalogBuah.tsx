@@ -241,7 +241,7 @@ export function KatalogBuah() {
           </p>
         </div>
         <div className={styles.promoIlustrasi} aria-hidden="true">
-          <Image src="/buah/default.svg" alt="" width={56} height={56} />
+          <Image src="/logo-mykiosbuah.png" alt="MyKiosBuah" width={60} height={60} />
         </div>
       </div>
 
