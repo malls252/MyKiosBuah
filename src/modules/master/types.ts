@@ -32,4 +32,6 @@ export type BuahAktif = {
   namaKategori: string;
   hargaPerKg: number;
   simbolSatuan: string;
+  totalTerjualKg?: number;
+  bestSeller?: boolean;
 };

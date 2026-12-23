@@ -37,7 +37,7 @@ function petakanKeBuah(baris: Record<string, unknown>): Buah {
   };
 }
 
-// [AI] prompt: Fungsi pembantu untuk memetakan baris basis data ke objek BuahAktif untuk modul kasir dan transaksi
+// [AI] prompt: Fungsi pembantu untuk memetakan baris basis data ke objek BuahAktif untuk modul kasir, katalog, dan transaksi
 function petakanKeBuahAktif(baris: Record<string, unknown>): BuahAktif {
   return {
     idBuah: baris.id_buah as number,
@@ -45,6 +45,9 @@ function petakanKeBuahAktif(baris: Record<string, unknown>): BuahAktif {
     namaKategori: baris.nama_kategori as string,
     hargaPerKg: Number(baris.harga_per_kg),
     simbolSatuan: baris.simbol as string,
+    totalTerjualKg:
+      baris.total_terjual_kg !== undefined ? Number(baris.total_terjual_kg) : 0,
+    bestSeller: Boolean(baris.best_seller),
   };
 }
 
@@ -262,20 +265,51 @@ export async function daftarBuah(): Promise<Buah[]> {
   return hasil.rows.map(petakanKeBuah);
 }
 
-// [AI] prompt: Ambil daftar buah aktif (aktif = true) untuk digunakan oleh modul kasir dan transaksi
+// [AI] prompt: Ambil daftar buah aktif (aktif = true) beserta total penjualan & status Best Seller (5 terlaris) untuk katalog, kasir, dan transaksi
 export async function daftarBuahAktif(): Promise<BuahAktif[]> {
   const sql = `
-    SELECT 
-      b.id_buah,
-      b.nama_buah,
-      k.nama_kategori,
-      b.harga_per_kg,
-      s.simbol
-    FROM buah b
-    INNER JOIN kategori k ON b.id_kategori = k.id_kategori
-    INNER JOIN satuan s ON b.id_satuan = s.id_satuan
-    WHERE b.aktif = TRUE
-    ORDER BY b.nama_buah ASC;
+    WITH penjualan_buah AS (
+      SELECT
+        id_buah,
+        SUM(berat_kg) AS total_terjual_kg,
+        COUNT(*) AS frekuensi_terjual
+      FROM (
+        SELECT id_buah, berat_kg FROM detail_transaksi
+        UNION ALL
+        SELECT id_buah, berat_kg FROM detail_pesanan
+      ) gabungan
+      GROUP BY id_buah
+    ),
+    buah_berperingkat AS (
+      SELECT
+        b.id_buah,
+        b.nama_buah,
+        k.nama_kategori,
+        b.harga_per_kg,
+        s.simbol,
+        COALESCE(pb.total_terjual_kg, 0) AS total_terjual_kg,
+        COALESCE(pb.frekuensi_terjual, 0) AS frekuensi_terjual,
+        ROW_NUMBER() OVER (
+          ORDER BY COALESCE(pb.total_terjual_kg, 0) DESC,
+                   COALESCE(pb.frekuensi_terjual, 0) DESC,
+                   b.nama_buah ASC
+        ) AS peringkat_jual
+      FROM buah b
+      INNER JOIN kategori k ON b.id_kategori = k.id_kategori
+      INNER JOIN satuan s ON b.id_satuan = s.id_satuan
+      LEFT JOIN penjualan_buah pb ON pb.id_buah = b.id_buah
+      WHERE b.aktif = TRUE
+    )
+    SELECT
+      id_buah,
+      nama_buah,
+      nama_kategori,
+      harga_per_kg,
+      simbol,
+      total_terjual_kg,
+      (total_terjual_kg > 0 AND peringkat_jual <= 5) AS best_seller
+    FROM buah_berperingkat
+    ORDER BY nama_buah ASC;
   `;
   const hasil = await query(sql);
   return hasil.rows.map(petakanKeBuahAktif);

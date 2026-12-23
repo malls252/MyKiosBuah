@@ -30,6 +30,8 @@ interface BuahKatalog {
   namaKategori: string;
   hargaPerKg: number;
   simbolSatuan: string;
+  totalTerjualKg?: number;
+  bestSeller?: boolean;
 }
 
 // [AI] prompt: "Komponen KatalogBuah memuat GET /api/buah?aktif=true dan menyinkronkan keranjang ke localStorage."
@@ -70,11 +72,16 @@ export function KatalogBuah() {
 
   const daftarTab = useMemo(() => {
     const hitungKategori = new Map<string, number>();
+    let jumlahBestSeller = 0;
     for (const b of daftarBuah) {
       hitungKategori.set(b.namaKategori, (hitungKategori.get(b.namaKategori) ?? 0) + 1);
+      if (b.bestSeller) {
+        jumlahBestSeller += 1;
+      }
     }
     return [
       { id: 'Semua', label: 'Semua', count: daftarBuah.length },
+      { id: 'Best Seller', label: 'Best Seller', count: jumlahBestSeller },
       ...Array.from(hitungKategori.entries()).map(([kat, jumlah]) => ({
         id: kat,
         label: kat,
@@ -85,14 +92,26 @@ export function KatalogBuah() {
 
   const buahTersaring = useMemo(() => {
     const q = kataCari.trim().toLowerCase();
-    return daftarBuah.filter((b) => {
-      const cocokKat = kategoriAktif === 'Semua' || b.namaKategori === kategoriAktif;
+    const hasil = daftarBuah.filter((b) => {
+      const cocokKat =
+        kategoriAktif === 'Semua'
+          ? true
+          : kategoriAktif === 'Best Seller'
+            ? Boolean(b.bestSeller)
+            : b.namaKategori === kategoriAktif;
       const cocokCari =
         q.length === 0 ||
         b.namaBuah.toLowerCase().includes(q) ||
         b.namaKategori.toLowerCase().includes(q);
       return cocokKat && cocokCari;
     });
+
+    if (kategoriAktif === 'Best Seller') {
+      return [...hasil].sort(
+        (a, b) => (b.totalTerjualKg ?? 0) - (a.totalTerjualKg ?? 0)
+      );
+    }
+    return hasil;
   }, [daftarBuah, kategoriAktif, kataCari]);
 
   function ambilModeBuah(buahId: number, diKeranjang?: ItemKeranjang): ModeBeli {
@@ -278,7 +297,12 @@ export function KatalogBuah() {
         <div className={styles.gridBuah}>
           {buahTersaring.map((buah) => {
             const diKeranjang = keranjang.find((item) => item.idBuah === buah.idBuah);
-            const tagPromo = dapatkanTagPromoBuah(buah.namaBuah);
+            const tagPromoBawaan = dapatkanTagPromoBuah(buah.namaBuah);
+            const tagPromo = buah.bestSeller
+              ? 'Best Seller'
+              : tagPromoBawaan === 'Panen Segar'
+                ? 'Panen Segar'
+                : null;
             const mode = ambilModeBuah(buah.idBuah, diKeranjang);
             const beratPerBiji = dapatkanBeratPerBijiKg(buah.namaBuah);
             const hargaPerBiji = Math.round(buah.hargaPerKg * beratPerBiji);
