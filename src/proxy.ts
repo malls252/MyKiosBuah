@@ -63,7 +63,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // 3. Menentukan peran yang dibutuhkan berdasarkan rute
   let peranYangDibutuhkan: PayloadSesi['peran'] | null = null;
 
-  if (pathname.startsWith('/admin') || pathname.startsWith('/api/akun')) {
+  if (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/api/akun') ||
+    pathname.startsWith('/api/laporan')
+  ) {
     peranYangDibutuhkan = 'Super Admin';
   } else if (pathname.startsWith('/kasir') || pathname.startsWith('/api/transaksi')) {
     peranYangDibutuhkan = 'Kasir';

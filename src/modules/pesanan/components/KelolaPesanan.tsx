@@ -1,4 +1,4 @@
-// [AI] prompt: "Buat KelolaPesananAdmin.tsx Client Component untuk menampilkan pesanan online masuk dan memperbarui status pesanan lewat PATCH /api/pesanan/[id]."
+// [AI] prompt: "Buat KelolaPesanan.tsx Client Component untuk menampilkan pesanan online masuk dan memperbarui status pesanan lewat PATCH /api/pesanan/[id] oleh Kasir."
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +12,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { TabFilter } from '@/components/ui/TabFilter';
 import { KOORDINAT_KIOS } from '@/modules/pesanan/lib/lokasi';
 import type { InfoLokasiPesanan, Pesanan, StatusPesanan } from '@/modules/pesanan/types';
-import styles from './KelolaPesananAdmin.module.css';
+import styles from './KelolaPesanan.module.css';
 
 function warnaStatus(status: StatusPesanan): PillVariant {
   if (status === 'Selesai') return 'hijau';
@@ -20,8 +20,8 @@ function warnaStatus(status: StatusPesanan): PillVariant {
   return 'netral';
 }
 
-// [AI] prompt: "Komponen KelolaPesananAdmin memuat GET /api/pesanan dan memproses perubahan status oleh Super Admin."
-export function KelolaPesananAdmin() {
+// [AI] prompt: "Komponen KelolaPesanan memuat GET /api/pesanan dan memproses perubahan status serta GPS pengantaran oleh Kasir."
+export function KelolaPesanan() {
   const [daftar, setDaftar] = useState<Pesanan[]>([]);
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState<string | null>(null);
@@ -276,7 +276,7 @@ export function KelolaPesananAdmin() {
             fontWeight: 600,
           }}
         >
-          <span>🟢 Siaran GPS Live aktif untuk Pesanan #{sedangSiarGpsId}</span>
+          <span>Siaran GPS Live aktif untuk Pesanan #{sedangSiarGpsId}</span>
           <div style={{ display: 'flex', gap: 6 }}>
             <button
               type="button"
@@ -434,7 +434,7 @@ export function KelolaPesananAdmin() {
                       border: '1px solid #dce5dc',
                     }}
                   >
-                    📞 Telepon
+                    Telepon
                   </a>
                   <a
                     href={`https://wa.me/${pesananRuteAktif.noTeleponPembeli.replace(/\D/g, '').replace(/^0/, '62')}`}
@@ -451,7 +451,7 @@ export function KelolaPesananAdmin() {
                       border: '1px solid #a7f3d0',
                     }}
                   >
-                    💬 WhatsApp
+                    WhatsApp
                   </a>
                 </div>
               )}
