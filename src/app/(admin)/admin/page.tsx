@@ -46,7 +46,7 @@ export default async function HalamanBerandaAdmin() {
           <JudulSeksi title="Menu Pengelolaan" subtitle="Akses cepat seluruh modul kios" />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px' }}>
             {[
-              { href: '/admin/pesanan', label: 'Pesanan Online', desc: 'Proses & pantau pesanan' },
+              { href: '/admin/laporan', label: 'Laporan Penjualan', desc: 'Rekap harian & bulanan' },
               { href: '/admin/stok-masuk', label: 'Stok Masuk', desc: 'Catat penerimaan buah' },
               { href: '/admin/stok', label: 'Monitoring Stok', desc: 'Sisa stok & batch FIFO' },
               { href: '/admin/buah', label: 'Data Buah', desc: 'Kelola daftar & harga' },
